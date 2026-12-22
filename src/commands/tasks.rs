@@ -1487,7 +1487,7 @@ pub fn submit_tts(
     }
 
     let schedule_mode = resolve_schedule_mode(schedule_mode, None);
-    // 1. 构建 (content, Option<emotion>) 列表
+    // 1. Build the list of (content, Option<emotion>) pairs
     // --prompt wins over --prompt-path; the resolver yields an owned String so
     // the borrows in `segments` stay valid.
     let resolved_prompt: Option<String> = resolve_prompt_inputs(prompt, prompt_path);
@@ -1531,7 +1531,7 @@ pub fn submit_tts(
         .map(|(content, emo)| (normalize_tts_text_arg(content), emo))
         .collect();
 
-    // 2. 校验段数
+    // 2. Validate the segment count
     if segments.len() > 20 {
         client::fail(
             "client_error",
@@ -1542,7 +1542,7 @@ pub fn submit_tts(
         );
     }
 
-    // 3. 校验每段内容和 emotion
+    // 3. Validate each segment and its emotion
     for (i, (content, emo)) in segments.iter().enumerate() {
         if content.trim().is_empty() {
             client::fail(
@@ -1581,7 +1581,7 @@ pub fn submit_tts(
         }
     }
 
-    // 4. 校验公共参数
+    // 4. Validate shared parameters
     let err = validators::validate_tts_voice_id(voice_id);
     if !err.is_empty() {
         client::fail("client_error", &err, None, None, None);
@@ -1597,7 +1597,7 @@ pub fn submit_tts(
         client::fail("client_error", &err, None, None, None);
     }
 
-    // 5. 构建 prompts 数组
+    // 5. Build the prompts array
     let prompts: Vec<serde_json::Value> = segments
         .iter()
         .map(|(content, emo)| {
@@ -1609,7 +1609,7 @@ pub fn submit_tts(
         })
         .collect();
 
-    // 6. 构建 settings
+    // 6. Build the settings
     let mut settings = json!({
         "voice_id": voice_id,
         "speed": speed,
@@ -1638,7 +1638,7 @@ pub fn submit_tts(
         "settings": settings,
     });
 
-    // 7. 发送请求
+    // 7. Send the request
     let nopeak_info = super::task_ops::prepare_nopeak(&mut body, nopeak_accelerated);
     let base = client::base_url();
     let data = client::request_json(
@@ -1690,7 +1690,7 @@ pub fn list_tts_voices() {
     }));
 }
 
-// --- Compose (视频合成) ---
+// --- Video composition ---
 
 pub fn compose(
     timeline_input: &str,

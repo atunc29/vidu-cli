@@ -1,0 +1,175 @@
+use crate::validators;
+use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Media {
+    Video,
+    Image,
+}
+
+struct ModelName {
+    media: Media,
+    id: &'static str,
+    name: &'static str,
+    aliases: &'static [&'static str],
+}
+
+// Keep display names, CLI aliases and help together. Legacy IDs have no media
+// constraint here: in particular, the API uses 3.1 for both video and image.
+macro_rules! model_names {
+    ($( $media:ident $id:literal => $name:literal : $($alias:literal),+; )+) => {
+        const NAMES: &[ModelName] = &[$(ModelName {
+            media: Media::$media,
+            id: $id,
+            name: $name,
+            aliases: &[$($alias),+],
+        }),+];
+
+        pub const HELP: &str = concat!(
+            "Model names for --model / --model-version (legacy IDs still work):\n",
+            $("  ", stringify!($media), ": ", $name, " [", $id, "] —", $(" ", $alias,)+ "\n",)+
+            "Quote names containing spaces, for example --model \"Seedance 2.5\"."
+        );
+    };
+}
+
+model_names! {
+    Video "3.2_a" => "Seedance 2": "seedance-2", "sd-2", "Seedance 2.0";
+    Video "viduq3.1-drama-std" => "Seedance 2.5": "seedance-2.5", "sd-2.5";
+    Video "viduq2-drama-std" => "Wan 3": "wan-3.0", "wan-3", "Wan 3.0";
+    Video "3.0" => "Vidu Q1": "vidu-q1", "q1";
+    Video "3.1" => "Vidu Q2": "vidu-q2", "q2";
+    Video "3.1_pro" => "Vidu Q2 Pro": "vidu-q2-pro", "q2-pro", "q2-p";
+    Video "3.2" => "Vidu Q3": "vidu-q3", "q3";
+    Video "3.4" => "Vidu Q4": "vidu-q4", "q4";
+    Video "happywan" => "HappyWan": "happywan", "hw";
+    Image "3.1" => "Vidu Q2 Image": "vidu-img-q2", "img-q2";
+    Image "3.2_fast_m" => "Vidu Q3 Fast": "vidu-image-q3-fast", "img-q3-fast", "img-q3-f";
+    Image "3.2_pro_m" => "Vidu Q3 Pro": "vidu-image-q3-pro", "img-q3-pro", "img-q3-p";
+    Image "3.2_image_2" => "GPT Image 2": "gpt-image-2", "img-gpt-2";
+    Image "3.2_image_2_5_fast" => "GPT Image 2.5 Fast": "gpt-image-2.5-fast", "img-gpt-2.5-fast", "img-gpt-2.5-f";
+    Image "3.2_image_2_5_pro" => "GPT Image 2.5 Pro": "gpt-image-2.5-pro", "img-gpt-2.5-pro", "img-gpt-2.5-p";
+    Image "3.2_image_2_6_fast" => "GPT Image 2.6 Fast": "gpt-image-2.6-fast", "img-gpt-2.6-fast", "img-gpt-2.6-f";
+    Image "3.2_image_2_6_pro" => "GPT Image 2.6 Pro": "gpt-image-2.6-pro", "img-gpt-2.6-pro", "img-gpt-2.6-p";
+}
+
+#[derive(Clone, Debug)]
+pub struct ModelSelection(String);
+
+impl ModelSelection {
+    pub fn id_for(&self, task_type: &str) -> Result<&str, String> {
+        let input = self.0.as_str();
+        if let Some(&id) = validators::MODEL_VERSIONS.iter().find(|&&id| id == input) {
+            return Ok(id);
+        }
+        let model = NAMES
+            .iter()
+            .find(|model| {
+                model.name.eq_ignore_ascii_case(input)
+                    || model
+                        .aliases
+                        .iter()
+                        .any(|alias| alias.eq_ignore_ascii_case(input))
+            })
+            .ok_or_else(|| format!("Unknown model '{input}'"))?;
+        let is_image = matches!(task_type, "text2image" | "reference2image");
+        if is_image != (model.media == Media::Image) {
+            let media = if is_image { "image" } else { "video" };
+            return Err(format!(
+                "Model '{input}' does not match {media} task type '{task_type}'"
+            ));
+        }
+        Ok(model.id)
+    }
+}
+
+pub fn parser() -> impl TypedValueParser<Value = ModelSelection> {
+    let legacy_ids = validators::MODEL_VERSIONS
+        .iter()
+        .copied()
+        .map(PossibleValue::new);
+    let names = NAMES.iter().map(|model| {
+        let mut aliases = model
+            .aliases
+            .iter()
+            .copied()
+            .filter(|alias| !validators::MODEL_VERSIONS.contains(alias));
+        let preferred = aliases.next().unwrap_or(model.name);
+        PossibleValue::new(preferred)
+            .alias(model.name)
+            .aliases(aliases)
+    });
+    PossibleValuesParser::new(legacy_ids.chain(names)).map(ModelSelection)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Cli, Group, TaskAction};
+    use clap::Parser;
+
+    #[test]
+    fn full_names_and_all_aliases_resolve_on_each_command() {
+        for model in NAMES {
+            assert!(validators::MODEL_VERSIONS.contains(&model.id));
+            let (task, wrong_task) = match model.media {
+                Media::Video => ("character2video", "text2image"),
+                Media::Image => ("text2image", "character2video"),
+            };
+            for name in std::iter::once(model.name).chain(model.aliases.iter().copied()) {
+                for command in ["submit", "cost", "rerun"] {
+                    let mut args = vec!["vidu-cli", "task", command, "--model", name];
+                    if command == "rerun" {
+                        args.push("task_old");
+                    } else {
+                        args.extend(["--type", task]);
+                    }
+                    let cli = Cli::try_parse_from(args).unwrap();
+                    let Some(Group::Task { action }) = cli.group else {
+                        unreachable!()
+                    };
+                    let selected = match *action {
+                        TaskAction::Submit { model_version, .. }
+                        | TaskAction::Cost { model_version, .. } => model_version,
+                        TaskAction::Rerun {
+                            model: Some(model), ..
+                        } => model,
+                        _ => unreachable!(),
+                    };
+                    assert_eq!(selected.id_for(task).unwrap(), model.id, "{name}");
+                    if !validators::MODEL_VERSIONS.contains(&name) {
+                        assert!(selected.id_for(wrong_task).is_err(), "{name}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn readme_lists_each_model_and_alias_with_its_backend_id() {
+        let readme = include_str!("../README.md");
+        for model in NAMES {
+            let aliases = model
+                .aliases
+                .iter()
+                .map(|alias| format!("`{alias}`"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let row = format!("| {} | {} | `{}` |", model.name, aliases, model.id);
+            assert_eq!(
+                readme.lines().filter(|line| line.ends_with(&row)).count(),
+                1,
+                "{row}"
+            );
+        }
+    }
+
+    #[test]
+    fn legacy_ids_keep_their_existing_validation_path() {
+        for id in validators::MODEL_VERSIONS {
+            let value = ModelSelection((*id).into());
+            assert_eq!(value.id_for("text2video").unwrap(), *id);
+            assert_eq!(value.id_for("text2image").unwrap(), *id);
+        }
+    }
+}
