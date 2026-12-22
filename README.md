@@ -69,6 +69,30 @@ vidu-cli upload ./photo.jpg
 
 ### Task
 
+#### Model names and aliases
+
+`task submit`, `task cost`, and `task rerun` accept model names on either `--model` or `--model-version`. Use a slug such as `--model sd-2.5`, or quote a display name such as `--model "Seedance 2.5"`. Existing IDs still work. In particular, `3.1` remains valid for both video and image; `q2` selects the video model, and `img-q2` selects the image model. Use `vidu-cli task submit --help` to see the aliases in the CLI.
+
+| Media | Model name | Aliases | API ID |
+| --- | --- | --- | --- |
+| Video | Seedance 2 | `seedance-2`, `sd-2` | `3.2_a` |
+| Video | Seedance 2.5 | `seedance-2.5`, `sd-2.5` | `viduq3.1-drama-std` |
+| Video | Wan 3 | `wan-3.0`, `wan-3` | `viduq2-drama-std` |
+| Video | Vidu Q1 | `vidu-q1`, `q1` | `3.0` |
+| Video | Vidu Q2 | `vidu-q2`, `q2` | `3.1` |
+| Video | Vidu Q2 Pro | `vidu-q2-pro`, `q2-pro`, `q2-p` | `3.1_pro` |
+| Video | Vidu Q3 | `vidu-q3`, `q3` | `3.2` |
+| Video | Vidu Q4 | `vidu-q4`, `q4` | `3.4` |
+| Video | HappyWan | `happywan`, `hw` | `happywan` |
+| Image | Vidu Q2 Image | `vidu-img-q2`, `img-q2` | `3.1` |
+| Image | Vidu Q3 Fast | `vidu-image-q3-fast`, `img-q3-fast`, `img-q3-f` | `3.2_fast_m` |
+| Image | Vidu Q3 Pro | `vidu-image-q3-pro`, `img-q3-pro`, `img-q3-p` | `3.2_pro_m` |
+| Image | GPT Image 2 | `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
+| Image | GPT Image 2.5 Fast | `gpt-image-2.5-fast`, `img-gpt-2.5-fast`, `img-gpt-2.5-f` | `3.2_image_2_5_fast` |
+| Image | GPT Image 2.5 Pro | `gpt-image-2.5-pro`, `img-gpt-2.5-pro`, `img-gpt-2.5-p` | `3.2_image_2_5_pro` |
+| Image | GPT Image 2.6 Fast | `gpt-image-2.6-fast`, `img-gpt-2.6-fast`, `img-gpt-2.6-f` | `3.2_image_2_6_fast` |
+| Image | GPT Image 2.6 Pro | `gpt-image-2.6-pro`, `img-gpt-2.6-pro`, `img-gpt-2.6-p` | `3.2_image_2_6_pro` |
+
 #### Submit a task
 
 ```bash

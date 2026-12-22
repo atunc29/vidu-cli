@@ -1,5 +1,5 @@
 use super::tasks;
-use crate::{client, validators};
+use crate::{client, model_names::ModelSelection, validators};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -513,7 +513,7 @@ pub fn rerun(
     task_id: &str,
     prompt: Option<&str>,
     prompt_path: Option<&str>,
-    model: Option<&str>,
+    model: Option<&ModelSelection>,
     duration: Option<i64>,
     resolution: Option<&str>,
     with_audio: Option<bool>,
@@ -533,6 +533,10 @@ pub fn rerun(
         None,
         None,
     );
+    let model = model
+        .map(|selection| selection.id_for(raw["type"].as_str().unwrap_or("")))
+        .transpose()
+        .unwrap_or_else(|error| invalid(&error));
     let mut body = rerun_body(
         &raw,
         prompt.or(file_prompt.as_deref()),

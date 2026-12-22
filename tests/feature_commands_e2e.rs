@@ -3703,6 +3703,97 @@ fn rerun_applies_model_duration_resolution_without_changing_asset_identity() {
 }
 
 #[test]
+fn seedance_alias_uses_the_canonical_id_for_submit_cost_and_rerun() {
+    let source = json!({
+        "type": "text2video",
+        "input": {"prompts": [{"type": "text", "content": "scene"}]},
+        "settings": {"model_version": "viduq3.1-drama-std", "duration": 5,
+                     "resolution": "720p", "codec": "h264", "schedule_mode": "normal"}
+    });
+    let check_model = |request: &Request| {
+        assert_eq!(
+            request.json()["settings"]["model_version"],
+            "viduq3.1-drama-std"
+        );
+    };
+    let server = Mock::new(|_| {
+        vec![
+            get("/vidu/v1/tasks/credits", json!({"cost_credits": 10})).query(&[
+                ("type", "text2video"),
+                ("settings.model_version", "viduq3.1-drama-std"),
+                ("settings.duration", "5"),
+                ("settings.resolution", "720p"),
+                ("settings.sample_count", "1"),
+                ("settings.codec", "h264"),
+                ("settings.aspect_ratio", "16:9"),
+                ("settings.schedule_mode", "normal"),
+            ]),
+            Step::json("POST", "/vidu/v1/tasks", json!({"id": "submitted"})).check(check_model),
+            get("/vidu/v1/tasks/task_source", source),
+            Step::json("POST", "/vidu/v1/tasks", json!({"id": "rerun"})).check(check_model),
+        ]
+    });
+    envelope(
+        &server.run(&[
+            "task",
+            "cost",
+            "--type",
+            "text2video",
+            "--model",
+            "sd-2.5",
+            "--codec",
+            "h264",
+        ]),
+        true,
+    );
+    envelope(
+        &server.run(&[
+            "task",
+            "submit",
+            "--type",
+            "text2video",
+            "--model",
+            "Seedance 2.5",
+            "--codec",
+            "h264",
+            "--prompt",
+            "scene",
+        ]),
+        true,
+    );
+    envelope(
+        &server.run(&[
+            "task",
+            "rerun",
+            "task_source",
+            "--model-version",
+            "seedance-2.5",
+        ]),
+        true,
+    );
+    server.finish();
+}
+
+#[test]
+fn video_q2_alias_is_not_used_to_rerun_an_image_task() {
+    let server = Mock::new(|_| {
+        vec![get(
+            "/vidu/v1/tasks/task_image",
+            json!({"type": "text2image"}),
+        )]
+    });
+    let data = envelope(
+        &server.run(&["task", "rerun", "task_image", "--model", "q2"]),
+        false,
+    );
+    assert!(data["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("does not match image task type"));
+    server.finish();
+}
+
+#[test]
 fn extend_rejects_ineligible_source_without_creating_task() {
     let server = Mock::new(|_| {
         vec![get(

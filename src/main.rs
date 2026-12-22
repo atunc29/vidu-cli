@@ -1,6 +1,7 @@
 mod cli_errors;
 mod client;
 mod commands;
+mod model_names;
 mod validators;
 
 use clap::builder::PossibleValuesParser;
@@ -199,6 +200,7 @@ enum TaskAction {
     ///   Output: 2-45s (default 5), 480p/720p/1080p (default 720p), same ratios as Wan 3 (default 16:9)
     ///   Normal credits only; 1-4 samples; generated audio is always enabled by the model
     ///   References: max 50 images, 10 videos, 10 audios. Video and audio: 2-45s each, ≤45s total per kind
+    #[command(after_long_help = model_names::HELP)]
     Submit {
         #[arg(long = "type", value_name = "TYPE",
             value_parser = validators::parse_task_type,
@@ -241,10 +243,10 @@ enum TaskAction {
         )]
         duration: Option<i64>,
         #[arg(long,
-            alias = "model",
-            value_parser = PossibleValuesParser::new(validators::MODEL_VERSIONS),
+            visible_alias = "model", ignore_case = true,
+            value_parser = model_names::parser(), hide_possible_values = true,
             help = MODEL_VERSION_HELP)]
-        model_version: String,
+        model_version: model_names::ModelSelection,
         #[arg(long,
             value_parser = validators::parse_aspect_ratio,
             help = "Aspect ratio (validated per model): images accept positive w:h or auto, 3.1 within 1:10 to 10:1; Image 2.5 includes 3:2/2:3/21:9/9:21; ordinary Vidu videos accept positive w:h; SD/Wan use their own ratio sets, including 21:9/adaptive")]
@@ -331,14 +333,15 @@ enum TaskAction {
         submission: SubmissionOptions,
     },
     /// Submit a new task using historical inputs
+    #[command(after_long_help = model_names::HELP)]
     Rerun {
         task_id: String,
         #[arg(long)]
         prompt: Option<String>,
         #[arg(long = "prompt-path", alias = "prompt-file")]
         prompt_path: Option<String>,
-        #[arg(long = "model-version", alias = "model", value_parser = PossibleValuesParser::new(validators::MODEL_VERSIONS), help = MODEL_VERSION_HELP)]
-        model: Option<String>,
+        #[arg(long = "model-version", visible_alias = "model", ignore_case = true, value_parser = model_names::parser(), hide_possible_values = true, help = MODEL_VERSION_HELP)]
+        model: Option<model_names::ModelSelection>,
         #[arg(
             long,
             allow_negative_numbers = true,
@@ -490,16 +493,17 @@ enum TaskAction {
         submission: SubmissionOptions,
     },
     /// Query credit cost for a task before submitting
+    #[command(after_long_help = model_names::HELP)]
     Cost {
         #[arg(long = "type", value_name = "TYPE",
             value_parser = validators::parse_task_type,
             help = "Task type: text2image, text2video, img2video, headtailimg2video, reference2image (alias: img2image), character2video")]
         task_type: String,
         #[arg(long,
-            alias = "model",
-            value_parser = PossibleValuesParser::new(validators::MODEL_VERSIONS),
+            visible_alias = "model", ignore_case = true,
+            value_parser = model_names::parser(), hide_possible_values = true,
             help = MODEL_VERSION_HELP)]
-        model_version: String,
+        model_version: model_names::ModelSelection,
         #[command(flatten)]
         audio_output: OutputAudioOptions,
         #[command(flatten)]
@@ -774,6 +778,12 @@ enum VoiceAction {
     },
 }
 
+fn resolve_cli_model<'a>(model: &'a model_names::ModelSelection, task_type: &str) -> &'a str {
+    model
+        .id_for(task_type)
+        .unwrap_or_else(|error| client::fail("validation_error", &error, None, None, None))
+}
+
 fn main() -> ExitCode {
     use clap::{CommandFactory, FromArgMatches};
     // All users share the platform asset command contract. Updates still select
@@ -836,7 +846,7 @@ fn main() -> ExitCode {
                     &audios,
                     &videos,
                     duration,
-                    &model_version,
+                    resolve_cli_model(&model_version, &task_type),
                     aspect_ratio.as_deref(),
                     transition.as_deref(),
                     resolution.as_deref(),
@@ -935,7 +945,7 @@ fn main() -> ExitCode {
                 &task_id,
                 prompt.as_deref(),
                 prompt_path.as_deref(),
-                model.as_deref(),
+                model.as_ref(),
                 duration,
                 resolution.as_deref(),
                 audio_output.with_audio,
@@ -1032,7 +1042,7 @@ fn main() -> ExitCode {
             } => {
                 commands::tasks::query_credits(
                     &task_type,
-                    &model_version,
+                    resolve_cli_model(&model_version, &task_type),
                     duration,
                     resolution.as_deref(),
                     aspect_ratio.as_deref(),

@@ -69,6 +69,30 @@ vidu-cli upload ./photo.jpg
 
 ### 任务
 
+#### 模型名称与别名
+
+`task submit`、`task cost` 和 `task rerun` 的 `--model` 与 `--model-version` 都支持模型名称。可以使用 `--model sd-2.5`，也可以为显示名称加引号，如 `--model "Seedance 2.5"`。旧 ID 仍可使用：`3.1` 同时适用于视频和图片；`q2` 指视频模型，`img-q2` 指图片模型。运行 `vidu-cli task submit --help` 可查看别名。
+
+| 类型 | 模型名称 | 别名 | API ID |
+| --- | --- | --- | --- |
+| 视频 | Seedance 2 | `seedance-2`, `sd-2` | `3.2_a` |
+| 视频 | Seedance 2.5 | `seedance-2.5`, `sd-2.5` | `viduq3.1-drama-std` |
+| 视频 | Wan 3 | `wan-3.0`, `wan-3` | `viduq2-drama-std` |
+| 视频 | Vidu Q1 | `vidu-q1`, `q1` | `3.0` |
+| 视频 | Vidu Q2 | `vidu-q2`, `q2` | `3.1` |
+| 视频 | Vidu Q2 Pro | `vidu-q2-pro`, `q2-pro`, `q2-p` | `3.1_pro` |
+| 视频 | Vidu Q3 | `vidu-q3`, `q3` | `3.2` |
+| 视频 | Vidu Q4 | `vidu-q4`, `q4` | `3.4` |
+| 视频 | HappyWan | `happywan`, `hw` | `happywan` |
+| 图片 | Vidu Q2 Image | `vidu-img-q2`, `img-q2` | `3.1` |
+| 图片 | Vidu Q3 Fast | `vidu-image-q3-fast`, `img-q3-fast`, `img-q3-f` | `3.2_fast_m` |
+| 图片 | Vidu Q3 Pro | `vidu-image-q3-pro`, `img-q3-pro`, `img-q3-p` | `3.2_pro_m` |
+| 图片 | GPT Image 2 | `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
+| 图片 | GPT Image 2.5 Fast | `gpt-image-2.5-fast`, `img-gpt-2.5-fast`, `img-gpt-2.5-f` | `3.2_image_2_5_fast` |
+| 图片 | GPT Image 2.5 Pro | `gpt-image-2.5-pro`, `img-gpt-2.5-pro`, `img-gpt-2.5-p` | `3.2_image_2_5_pro` |
+| 图片 | GPT Image 2.6 Fast | `gpt-image-2.6-fast`, `img-gpt-2.6-fast`, `img-gpt-2.6-f` | `3.2_image_2_6_fast` |
+| 图片 | GPT Image 2.6 Pro | `gpt-image-2.6-pro`, `img-gpt-2.6-pro`, `img-gpt-2.6-p` | `3.2_image_2_6_pro` |
+
 #### 提交任务
 
 ```bash
