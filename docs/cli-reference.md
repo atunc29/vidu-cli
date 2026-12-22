@@ -48,7 +48,7 @@ Each preset uses normal credits (`--schedule-mode normal` for a new submit or qu
 | `pixverse-v7` | `character2video` | 5s / 480p / 16:9 | `--with-audio=true` |
 | `kling-4` | `character2video` | 5s / 720p / 16:9 | Off |
 | `magi-2` | `character2video` | 5s / 1080p / 16:9, or 10s / 1080p / 9:16 | Off |
-| `q4.1-drama` | `character2video` | 30s / 720p / 16:9 | `--with-audio=true` |
+| `sd-2.6` | `character2video` | 30s / 720p / 16:9 | `--with-audio=true` |
 
 ```bash
 # Quote one Nano Banana 2.1 image without submitting a job.

@@ -61,7 +61,7 @@ Without `--wait`, `submit` returns a task ID for later use with `vidu-cli task g
 | PixVerse V7 | `pixverse-v7`, `pixverse` | `pixverse-v7` |
 | Kling 4.0 | `kling-4.0`, `kling-4` | `kling-4.0` |
 | MAGI-2 | `magi-2` | `magi-2` |
-| Vidu Q4.1 Drama | `q4.1-drama`, `vidu-q4.1-drama` | `viduq4.1-drama-std` |
+| Seedance 2.6 | `seedance-2.6`, `sd-2.6` | `viduq4.1-drama-std` |
 
 ### Image models
 
@@ -77,7 +77,7 @@ Without `--wait`, `submit` returns a task ID for later use with `vidu-cli task g
 | GPT Image 2.6 Fast | `gpt-2.6-fast`, `gpt-image-2.6-fast`, `img-gpt-2.6-fast` | `3.2_image_2_6_fast` |
 | GPT Image 2.6 Pro | `gpt-2.6-pro`, `gpt-image-2.6-pro`, `img-gpt-2.6-pro` | `3.2_image_2_6_pro` |
 
-Nano Banana 2.1, PixVerse V7, Kling 4.0, MAGI-2 and Vidu Q4.1 Drama use [limited Vidu account presets](docs/cli-reference.md#limited-vidu-account-presets). They are not entries in Vidu’s public API model map. The server still determines account access and pricing.
+Nano Banana 2.1, PixVerse V7, Kling 4.0, MAGI-2 and Seedance 2.6 use [limited Vidu account presets](docs/cli-reference.md#limited-vidu-account-presets). They are not entries in Vidu’s public API model map. The server still determines account access and pricing.
 
 ## Reference
 

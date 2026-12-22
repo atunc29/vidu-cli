@@ -46,7 +46,7 @@ model_names! {
     Video "pixverse-v7" => "PixVerse V7": "pixverse-v7", "pixverse";
     Video "kling-4.0" => "Kling 4.0": "kling-4.0", "kling-4";
     Video "magi-2" => "MAGI-2": "magi-2";
-    Video "viduq4.1-drama-std" => "Vidu Q4.1 Drama": "q4.1-drama", "vidu-q4.1-drama";
+    Video "viduq4.1-drama-std" => "Seedance 2.6": "seedance-2.6", "sd-2.6";
     Image "3.1" => "Vidu Q2 Image": "vidu-img-q2", "img-q2";
     Image "3.2_fast_m" => "Nano Banana 2 Lite": "nano-banana-2", "nb-2", "vidu-image-q3-fast", "img-q3-fast";
     Image "3.2_pro_m" => "Nano Banana Pro": "nano-banana-pro", "nb-pro", "vidu-image-q3-pro", "img-q3-pro";
@@ -58,12 +58,13 @@ model_names! {
     Image "3.2_image_2_6_pro" => "GPT Image 2.6 Pro": "gpt-2.6-pro", "gpt-image-2.6-pro", "img-gpt-2.6-pro";
 }
 
-// Keep the previous quoted display names working without advertising them as aliases.
-fn previous_display_name(id: &str) -> Option<&'static str> {
+// Accept previous spellings without showing the outdated names in help.
+fn compatibility_aliases(id: &str) -> &'static [&'static str] {
     match id {
-        "3.2_fast_m" => Some("Vidu Q3 Fast"),
-        "3.2_pro_m" => Some("Vidu Q3 Pro"),
-        _ => None,
+        "3.2_fast_m" => &["Vidu Q3 Fast"],
+        "3.2_pro_m" => &["Vidu Q3 Pro"],
+        "viduq4.1-drama-std" => &["Vidu Q4.1 Drama", "q4.1-drama", "vidu-q4.1-drama"],
+        _ => &[],
     }
 }
 
@@ -80,11 +81,10 @@ impl ModelSelection {
             .iter()
             .find(|model| {
                 model.name.eq_ignore_ascii_case(input)
-                    || previous_display_name(model.id)
-                        .is_some_and(|name| name.eq_ignore_ascii_case(input))
                     || model
                         .aliases
                         .iter()
+                        .chain(compatibility_aliases(model.id))
                         .any(|alias| alias.eq_ignore_ascii_case(input))
             })
             .ok_or_else(|| format!("Unknown model '{input}'"))?;
@@ -113,7 +113,7 @@ pub fn parser() -> impl TypedValueParser<Value = ModelSelection> {
         let preferred = aliases.next().unwrap_or(model.name);
         PossibleValue::new(preferred)
             .alias(model.name)
-            .aliases(aliases.chain(previous_display_name(model.id)))
+            .aliases(aliases.chain(compatibility_aliases(model.id).iter().copied()))
     });
     PossibleValuesParser::new(legacy_ids.chain(names)).map(ModelSelection)
 }
@@ -181,25 +181,23 @@ mod tests {
     }
 
     #[test]
-    fn old_nano_banana_display_names_remain_accepted() {
-        for (name, id) in [("Vidu Q3 Fast", "3.2_fast_m"), ("Vidu Q3 Pro", "3.2_pro_m")] {
-            let cli = Cli::try_parse_from([
-                "vidu-cli",
-                "task",
-                "cost",
-                "--type",
-                "reference2image",
-                "--model",
-                name,
-            ])
-            .unwrap();
+    fn compatibility_names_remain_accepted() {
+        for (name, id, task) in [
+            ("Vidu Q3 Fast", "3.2_fast_m", "reference2image"),
+            ("Vidu Q3 Pro", "3.2_pro_m", "reference2image"),
+            ("Vidu Q4.1 Drama", "viduq4.1-drama-std", "character2video"),
+            ("q4.1-drama", "viduq4.1-drama-std", "character2video"),
+        ] {
+            let cli =
+                Cli::try_parse_from(["vidu-cli", "task", "cost", "--type", task, "--model", name])
+                    .unwrap();
             let Some(Group::Task { action }) = cli.group else {
                 unreachable!()
             };
             let TaskAction::Cost { model_version, .. } = *action else {
                 unreachable!()
             };
-            assert_eq!(model_version.id_for("reference2image").unwrap(), id);
+            assert_eq!(model_version.id_for(task).unwrap(), id);
         }
     }
 

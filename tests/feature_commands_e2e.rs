@@ -3828,7 +3828,7 @@ fn account_model_presets_use_the_observed_wire_settings() {
             Some("vidu"),
         ),
         (
-            "q4.1-drama",
+            "sd-2.6",
             "viduq4.1-drama-std",
             "character2video",
             30,
