@@ -58,19 +58,26 @@ Without `--wait`, `submit` returns a task ID for later use with `vidu-cli task g
 | Vidu Q3 | `vidu-q3`, `q3` | `3.2` |
 | Vidu Q4 | `vidu-q4`, `q4` | `3.4` |
 | HappyWan | `happywan`, `hw` | `happywan` |
+| PixVerse V7 | `pixverse-v7`, `pixverse` | `pixverse-v7` |
+| Kling 4.0 | `kling-4.0`, `kling-4` | `kling-4.0` |
+| MAGI-2 | `magi-2` | `magi-2` |
+| Vidu Q4.1 Drama | `q4.1-drama`, `vidu-q4.1-drama` | `viduq4.1-drama-std` |
 
 ### Image models
 
 | Model Name | CLI Aliases | CLI ID |
 | --- | --- | --- |
 | Vidu Q2 Image | `vidu-img-q2`, `img-q2` | `3.1` |
-| Vidu Q3 Fast | `vidu-image-q3-fast`, `img-q3-fast` | `3.2_fast_m` |
-| Vidu Q3 Pro | `vidu-image-q3-pro`, `img-q3-pro` | `3.2_pro_m` |
+| Nano Banana 2 Lite | `nano-banana-2`, `nb-2`, `vidu-image-q3-fast`, `img-q3-fast` | `3.2_fast_m` |
+| Nano Banana Pro | `nano-banana-pro`, `nb-pro`, `vidu-image-q3-pro`, `img-q3-pro` | `3.2_pro_m` |
+| Nano Banana 2.1 | `nano-banana-2.1`, `nb-2.1` | `3.2_fast_m_2_1` |
 | GPT Image 2 | `gpt-2`, `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
 | GPT Image 2.5 Fast | `gpt-2.5-fast`, `gpt-image-2.5-fast`, `img-gpt-2.5-fast` | `3.2_image_2_5_fast` |
 | GPT Image 2.5 Pro | `gpt-2.5-pro`, `gpt-image-2.5-pro`, `img-gpt-2.5-pro` | `3.2_image_2_5_pro` |
 | GPT Image 2.6 Fast | `gpt-2.6-fast`, `gpt-image-2.6-fast`, `img-gpt-2.6-fast` | `3.2_image_2_6_fast` |
 | GPT Image 2.6 Pro | `gpt-2.6-pro`, `gpt-image-2.6-pro`, `img-gpt-2.6-pro` | `3.2_image_2_6_pro` |
+
+Nano Banana 2.1, PixVerse V7, Kling 4.0, MAGI-2 and Vidu Q4.1 Drama use [limited Vidu account presets](docs/cli-reference.md#limited-vidu-account-presets). They are not entries in Vidu’s public API model map. The server still determines account access and pricing.
 
 ## Reference
 

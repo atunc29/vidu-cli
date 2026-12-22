@@ -36,6 +36,26 @@ vidu-cli upload ./photo.jpg
 
 See [model names and aliases](../README.md#model-names-and-aliases) for the full list.
 
+#### Limited Vidu account presets
+
+These presets cover combinations seen in successful Vidu account tasks. They are not claims about the models’ full capabilities. Access and pricing are set by Vidu. `task cost` is read-only; `submit` and `rerun` can spend credits.
+
+Each preset uses normal credits (`--schedule-mode normal` for a new submit or quote), one sample, the default `h265` codec and one image plus one text prompt when submitting or rerunning. Leave transition and motion settings at their defaults. For reruns, the source must already use normal scheduling; the CLI does not switch an off-peak task to paid credits.
+
+| Model alias | Task type | Duration / resolution / ratio | Output audio |
+| --- | --- | --- | --- |
+| `nb-2.1` | `reference2image` | 1080p / 9:16 | Not applicable |
+| `pixverse-v7` | `character2video` | 5s / 480p / 16:9 | `--with-audio=true` |
+| `kling-4` | `character2video` | 5s / 720p / 16:9 | Off |
+| `magi-2` | `character2video` | 5s / 1080p / 16:9, or 10s / 1080p / 9:16 | Off |
+| `q4.1-drama` | `character2video` | 30s / 720p / 16:9 | `--with-audio=true` |
+
+```bash
+# Quote one Nano Banana 2.1 image without submitting a job.
+vidu-cli task cost --type reference2image --model nb-2.1 \
+  --resolution 1080p --aspect-ratio 9:16 --schedule-mode normal
+```
+
 #### Submit a task
 
 ```bash

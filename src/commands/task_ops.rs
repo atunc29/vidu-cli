@@ -1,5 +1,5 @@
 use super::tasks;
-use crate::{client, model_names::ModelSelection, validators};
+use crate::{account_models, client, model_names::ModelSelection, validators};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -340,8 +340,14 @@ fn normalize_model_override(
     if new_model == "3.0" && settings["style"].as_str().unwrap_or("").is_empty() {
         settings["style"] = json!("general");
     }
-    if validators::preferred_schedule_mode(Some(new_model), settings["schedule_mode"].as_str())
-        .is_err()
+    if account_models::get(new_model).is_some() {
+        // Never convert a non-normal or unidentified history schedule into paid credits.
+        validators::preferred_schedule_mode(Some(new_model), settings["schedule_mode"].as_str())?;
+    } else if validators::preferred_schedule_mode(
+        Some(new_model),
+        settings["schedule_mode"].as_str(),
+    )
+    .is_err()
     {
         settings.as_object_mut().unwrap().remove("schedule_mode");
         if let Some(mode) = validators::preferred_schedule_mode(Some(new_model), None)? {
@@ -491,6 +497,11 @@ fn rerun_body(
         settings["schedule_mode"] = json!("normal");
     }
     image_output.apply(&mut settings);
+    if account_models::get(settings["model_version"].as_str().unwrap_or(""))
+        .is_some_and(|entry| entry.video_audio.is_some())
+    {
+        settings["model"] = json!("vidu");
+    }
     tasks::normalize_generation_settings(task_type, &mut settings);
     let schedule = validators::preferred_schedule_mode(
         settings["model_version"].as_str(),
@@ -686,7 +697,8 @@ pub fn finish_submission(
 }
 
 const LOW_SPEED_PROMPT: &str = "Low-speed mode is estimated to take at least six hours. Accelerated mode can reduce generation time by more than 90%.";
-const LOW_SPEED_REMINDER: &str = "Low-speed mode is estimated to take at least six hours. You can use credits to accelerate.";
+const LOW_SPEED_REMINDER: &str =
+    "Low-speed mode is estimated to take at least six hours. You can use credits to accelerate.";
 
 #[derive(Deserialize)]
 struct NopeakPreference {

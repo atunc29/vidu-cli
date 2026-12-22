@@ -1,3 +1,4 @@
+mod account_models;
 mod cli_errors;
 mod client;
 mod commands;

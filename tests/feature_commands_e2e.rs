@@ -3775,6 +3775,216 @@ fn seedance_alias_uses_the_canonical_id_for_submit_cost_and_rerun() {
 }
 
 #[test]
+fn account_model_presets_use_the_observed_wire_settings() {
+    for (alias, id, task_type, duration, resolution, ratio, audio, vendor) in [
+        (
+            "nb-2.1",
+            "3.2_fast_m_2_1",
+            "reference2image",
+            0,
+            "1080p",
+            "9:16",
+            None,
+            None,
+        ),
+        (
+            "pixverse",
+            "pixverse-v7",
+            "character2video",
+            5,
+            "480p",
+            "16:9",
+            Some(true),
+            Some("vidu"),
+        ),
+        (
+            "kling-4",
+            "kling-4.0",
+            "character2video",
+            5,
+            "720p",
+            "16:9",
+            Some(false),
+            Some("vidu"),
+        ),
+        (
+            "magi-2",
+            "magi-2",
+            "character2video",
+            5,
+            "1080p",
+            "16:9",
+            Some(false),
+            Some("vidu"),
+        ),
+        (
+            "magi-2",
+            "magi-2",
+            "character2video",
+            10,
+            "1080p",
+            "9:16",
+            Some(false),
+            Some("vidu"),
+        ),
+        (
+            "q4.1-drama",
+            "viduq4.1-drama-std",
+            "character2video",
+            30,
+            "720p",
+            "16:9",
+            Some(true),
+            Some("vidu"),
+        ),
+    ] {
+        let duration_arg = duration.to_string();
+        let mut query = vec![
+            ("type", task_type),
+            ("settings.model_version", id),
+            ("settings.resolution", resolution),
+            ("settings.aspect_ratio", ratio),
+            ("settings.sample_count", "1"),
+            ("settings.codec", "h265"),
+            ("settings.schedule_mode", "normal"),
+            ("settings.duration", duration_arg.as_str()),
+        ];
+        if let Some(vendor) = vendor {
+            query.push(("settings.model", vendor));
+        }
+        if let Some(audio) = audio {
+            query.push(("settings.with_audio", if audio { "true" } else { "false" }));
+        }
+        let prompts = json!([{"type":"text","content":"Fixture prompt"},
+                             {"type":"image","content":"ssupload:?id=123"}]);
+        let mut settings = json!({"model_version": id, "duration": duration, "resolution": resolution,
+            "aspect_ratio": ratio, "sample_count": 1, "codec": "h265", "schedule_mode": "normal"});
+        if let Some(vendor) = vendor {
+            settings["model"] = json!(vendor);
+        }
+        if let Some(audio) = audio {
+            settings["with_audio"] = json!(audio);
+        }
+        let mut history_input = json!({"prompts": prompts});
+        if let Some(audio) = audio {
+            history_input["with_audio"] = json!(audio);
+        }
+        let source = json!({"type": task_type, "input": history_input, "settings": settings});
+        let check_submit = move |request: &Request| {
+            let body = request.json();
+            assert_eq!(body["type"], task_type);
+            assert_eq!(body["settings"]["model_version"], id);
+            assert_eq!(body["settings"]["model"].as_str(), vendor);
+            assert_eq!(body["settings"]["aspect_ratio"], ratio);
+            assert_eq!(body["settings"]["resolution"], resolution);
+            assert_eq!(body["settings"]["duration"], duration);
+            assert_eq!(body["settings"]["schedule_mode"], "normal");
+            assert_eq!(body["settings"]["with_audio"].as_bool(), audio);
+            assert_eq!(body["input"]["with_audio"].as_bool(), audio);
+            assert_eq!(body["input"]["prompts"][1]["content"], "ssupload:?id=123");
+        };
+        let server = Mock::new(|_| {
+            vec![
+                get("/vidu/v1/tasks/credits", json!({"cost_credits": 12})).query(&query),
+                Step::json("POST", "/vidu/v1/tasks", json!({"id":"submitted"})).check(check_submit),
+                get("/vidu/v1/tasks/task_source", source),
+                Step::json("POST", "/vidu/v1/tasks", json!({"id":"rerun"})).check(check_submit),
+            ]
+        });
+        let mut flags = vec![
+            "--type",
+            task_type,
+            "--model",
+            alias,
+            "--resolution",
+            resolution,
+            "--aspect-ratio",
+            ratio,
+            "--schedule-mode",
+            "normal",
+        ];
+        if duration > 0 {
+            flags.extend(["--duration", duration_arg.as_str()]);
+        }
+        if audio == Some(true) {
+            flags.push("--with-audio=true");
+        }
+        let mut cost = vec!["task", "cost"];
+        cost.extend(&flags);
+        envelope(&server.run(&cost), true);
+        let mut submit = vec![
+            "task",
+            "submit",
+            "--prompt",
+            "Fixture prompt",
+            "--image",
+            "ssupload:?id=123",
+        ];
+        submit.extend(&flags);
+        assert_eq!(envelope(&server.run(&submit), true)["task_id"], "submitted");
+        assert_eq!(
+            envelope(
+                &server.run(&["task", "rerun", "task_source", "--model", alias]),
+                true
+            )["task_id"],
+            "rerun"
+        );
+        server.finish();
+    }
+}
+
+#[test]
+fn nano_banana_21_rejects_unverified_parameters_before_uploading() {
+    let server = Mock::new(|_| vec![]);
+    for (overrides, message) in [
+        (
+            &["--schedule-mode", "nopeak"][..],
+            "requires --schedule-mode normal",
+        ),
+        (
+            &["--schedule-mode", "normal", "--sample-count", "2"][..],
+            "currently supports one sample",
+        ),
+    ] {
+        let mut args = vec![
+            "task",
+            "submit",
+            "--type",
+            "reference2image",
+            "--model",
+            "nb-2.1",
+            "--resolution",
+            "1080p",
+            "--aspect-ratio",
+            "9:16",
+            "--prompt",
+            "Fixture prompt",
+            "--image",
+            "does-not-exist.png",
+        ];
+        args.extend(overrides);
+        let data = envelope(&server.run(&args), false);
+        assert!(data["error"]["message"].as_str().unwrap().contains(message));
+    }
+    server.finish();
+}
+
+#[test]
+fn account_model_rerun_never_converts_an_off_peak_task_to_credits() {
+    let source = json!({
+        "type": "reference2image",
+        "input": {"prompts": [{"type":"text","content":"Fixture prompt"},
+                              {"type":"image","content":"ssupload:?id=123"}]},
+        "settings": {"model_version":"3.2_fast_m", "duration":0, "aspect_ratio":"9:16",
+                     "resolution":"1080p", "codec":"h265", "schedule_mode":"nopeak"}
+    });
+    let server = Mock::new(|_| vec![get("/vidu/v1/tasks/task_source", source)]);
+    let data = envelope(&server.run(&["task", "rerun", "task_source", "--model", "nb-2.1"]), false);
+    assert!(data["error"]["message"].as_str().unwrap().contains("requires --schedule-mode normal"));
+    server.finish();
+}
+
+#[test]
 fn video_q2_alias_is_not_used_to_rerun_an_image_task() {
     let server = Mock::new(|_| {
         vec![get(

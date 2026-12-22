@@ -43,14 +43,28 @@ model_names! {
     Video "3.2" => "Vidu Q3": "vidu-q3", "q3";
     Video "3.4" => "Vidu Q4": "vidu-q4", "q4";
     Video "happywan" => "HappyWan": "happywan", "hw";
+    Video "pixverse-v7" => "PixVerse V7": "pixverse-v7", "pixverse";
+    Video "kling-4.0" => "Kling 4.0": "kling-4.0", "kling-4";
+    Video "magi-2" => "MAGI-2": "magi-2";
+    Video "viduq4.1-drama-std" => "Vidu Q4.1 Drama": "q4.1-drama", "vidu-q4.1-drama";
     Image "3.1" => "Vidu Q2 Image": "vidu-img-q2", "img-q2";
-    Image "3.2_fast_m" => "Vidu Q3 Fast": "vidu-image-q3-fast", "img-q3-fast";
-    Image "3.2_pro_m" => "Vidu Q3 Pro": "vidu-image-q3-pro", "img-q3-pro";
+    Image "3.2_fast_m" => "Nano Banana 2 Lite": "nano-banana-2", "nb-2", "vidu-image-q3-fast", "img-q3-fast";
+    Image "3.2_pro_m" => "Nano Banana Pro": "nano-banana-pro", "nb-pro", "vidu-image-q3-pro", "img-q3-pro";
+    Image "3.2_fast_m_2_1" => "Nano Banana 2.1": "nano-banana-2.1", "nb-2.1";
     Image "3.2_image_2" => "GPT Image 2": "gpt-2", "gpt-image-2", "img-gpt-2";
     Image "3.2_image_2_5_fast" => "GPT Image 2.5 Fast": "gpt-2.5-fast", "gpt-image-2.5-fast", "img-gpt-2.5-fast";
     Image "3.2_image_2_5_pro" => "GPT Image 2.5 Pro": "gpt-2.5-pro", "gpt-image-2.5-pro", "img-gpt-2.5-pro";
     Image "3.2_image_2_6_fast" => "GPT Image 2.6 Fast": "gpt-2.6-fast", "gpt-image-2.6-fast", "img-gpt-2.6-fast";
     Image "3.2_image_2_6_pro" => "GPT Image 2.6 Pro": "gpt-2.6-pro", "gpt-image-2.6-pro", "img-gpt-2.6-pro";
+}
+
+// Keep the previous quoted display names working without advertising them as aliases.
+fn previous_display_name(id: &str) -> Option<&'static str> {
+    match id {
+        "3.2_fast_m" => Some("Vidu Q3 Fast"),
+        "3.2_pro_m" => Some("Vidu Q3 Pro"),
+        _ => None,
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -66,6 +80,8 @@ impl ModelSelection {
             .iter()
             .find(|model| {
                 model.name.eq_ignore_ascii_case(input)
+                    || previous_display_name(model.id)
+                        .is_some_and(|name| name.eq_ignore_ascii_case(input))
                     || model
                         .aliases
                         .iter()
@@ -97,7 +113,7 @@ pub fn parser() -> impl TypedValueParser<Value = ModelSelection> {
         let preferred = aliases.next().unwrap_or(model.name);
         PossibleValue::new(preferred)
             .alias(model.name)
-            .aliases(aliases)
+            .aliases(aliases.chain(previous_display_name(model.id)))
     });
     PossibleValuesParser::new(legacy_ids.chain(names)).map(ModelSelection)
 }
@@ -161,6 +177,29 @@ mod tests {
                 1,
                 "{row}"
             );
+        }
+    }
+
+    #[test]
+    fn old_nano_banana_display_names_remain_accepted() {
+        for (name, id) in [("Vidu Q3 Fast", "3.2_fast_m"), ("Vidu Q3 Pro", "3.2_pro_m")] {
+            let cli = Cli::try_parse_from([
+                "vidu-cli",
+                "task",
+                "cost",
+                "--type",
+                "reference2image",
+                "--model",
+                name,
+            ])
+            .unwrap();
+            let Some(Group::Task { action }) = cli.group else {
+                unreachable!()
+            };
+            let TaskAction::Cost { model_version, .. } = *action else {
+                unreachable!()
+            };
+            assert_eq!(model_version.id_for("reference2image").unwrap(), id);
         }
     }
 

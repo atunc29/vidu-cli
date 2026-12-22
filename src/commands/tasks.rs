@@ -1,4 +1,4 @@
-use crate::{client, validators};
+use crate::{account_models, client, validators};
 use lofty::prelude::AudioFile;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
@@ -223,7 +223,14 @@ fn build_submit_body(
     if let Some(mode) = schedule_mode {
         body["settings"]["schedule_mode"] = json!(mode);
     }
-    if let Some(with_audio) = with_audio {
+    let video_audio = with_audio.or_else(|| {
+        account_models::get(model_version)
+            .and_then(|entry| entry.video_audio.filter(|audio| !audio))
+    });
+    if account_models::get(model_version).is_some_and(|entry| entry.video_audio.is_some()) {
+        body["settings"]["model"] = json!("vidu");
+    }
+    if let Some(with_audio) = video_audio {
         body["input"]["with_audio"] = json!(with_audio);
         body["settings"]["with_audio"] = json!(with_audio);
     }

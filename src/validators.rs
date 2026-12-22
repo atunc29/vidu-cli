@@ -1,3 +1,4 @@
+use crate::account_models;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -114,6 +115,11 @@ pub const MODEL_VERSIONS: &[&str] = &[
     DRAMA_MODEL_VERSION,
     WAN_MODEL_VERSION,
     HAPPYWAN_MODEL_VERSION,
+    account_models::NANO_BANANA_21,
+    account_models::PIXVERSE_V7,
+    account_models::KLING_4,
+    account_models::MAGI_2,
+    account_models::Q4_1_DRAMA,
 ];
 
 pub const RESOLUTIONS: &[&str] = &["480p", "540p", "720p", "1080p", "2k", "4k"];
@@ -357,7 +363,14 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
             sorted_join(&valid_model_versions())
         );
     }
+    let account_model = account_models::get(model);
     let supports_type = match model {
+        _ if account_model
+            .as_ref()
+            .is_some_and(|entry| entry.task_type == task_type) =>
+        {
+            true
+        }
         WAN_MODEL_VERSION => WAN_TASK_TYPES.contains(&task_type),
         HAPPYWAN_MODEL_VERSION => task_type == "character2video",
         _ => model_support()
@@ -442,6 +455,9 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
     };
     if let Err(error) = preferred_schedule_mode(Some(model), settings["schedule_mode"].as_str()) {
         return error;
+    }
+    if let Some(entry) = account_model {
+        return entry.validate_settings(model, settings);
     }
     if [WAN_MODEL_VERSION, HAPPYWAN_MODEL_VERSION].contains(&model) {
         return validate_wan_settings(
@@ -688,6 +704,19 @@ pub fn validate_task_body(body: &Value) -> String {
     {
         return format!("{} requires exactly one text prompt", model);
     }
+    if let Some(entry) = account_models::get(model) {
+        if texts != 1 || images != 1 || videos + audios + materials != 0 {
+            return format!(
+                "{model} currently requires one text prompt and one image reference only"
+            );
+        }
+        if input["lip_sync"] == true || settings["lip_sync"] == true {
+            return format!("{model} does not have a verified CLI lip-sync preset");
+        }
+        if entry.video_audio == Some(false) && input["with_audio"] == true {
+            return format!("{model} currently requires --with-audio=false");
+        }
+    }
     if task_type == "text2video" && (texts == 0 || images + videos + audios + materials > 0) {
         return "text2video accepts text prompts only and requires at least one text prompt; use character2video for references".into();
     }
@@ -776,6 +805,12 @@ pub fn preferred_schedule_mode(
     model_version: Option<&str>,
     explicit: Option<&str>,
 ) -> Result<Option<String>, String> {
+    if let Some(id) = model_version.filter(|id| account_models::get(id).is_some()) {
+        return match explicit {
+            Some("normal") => Ok(Some("normal".into())),
+            _ => Err(format!("{id} requires --schedule-mode normal (credits)")),
+        };
+    }
     let mode = explicit.or_else(|| {
         [
             Some("3.4"),
