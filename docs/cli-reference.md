@@ -18,28 +18,26 @@ Use `--model` (also `--model-version`) with an alias, ID or quoted model name. C
 
 ## Model specifications
 
-**Standard ratios:** `16:9`, `9:16`, `1:1`, `4:3`, `3:4`. **Wide:** Standard plus `21:9`. **Adaptive:** Wide plus `adaptive`. For frame-based video tasks, omit the ratio to let the input frame determine it.
-
 ### Video
 
 | Model | Duration | Resolution | Output ratio |
 | --- | --- | --- | --- |
 | Vidu 2.0 | Reference: 4s; image: 4s or 8s | `512`, `720p`; image also `1080p` | `16:9`, `9:16`, `1:1` |
-| Vidu Q1 | 5s | `1080p` | Positive `w:h` |
-| Vidu Q2 | 2–8s | `1080p` | Positive `w:h` |
-| Vidu Q2 Pro | 2–8s or `-1` | `1080p` | Positive `w:h` |
-| Vidu Q3 | 1–16s; `pro_ad` reference: 3–16s | `1080p` | Positive `w:h` |
-| Vidu Q4 | Image: 3–16s; reference: 1–16s | `540p`, `720p`, `1080p`, `2k`, `4k` | Positive `w:h` |
-| Seedance 2 | 4–15s or `-1` | `480p`, `720p`, `1080p` | Adaptive |
-| Seedance 2.5 | 4–30s | `480p`, `720p`, `1080p` | Standard |
-| Seedance 2.6 | 4–30s | `720p`, `1080p`, `4k` | Standard |
-| Seedance 2.6 Flash | 4–30s | `720p`, `1080p` | Standard |
-| Wan 3 | 2–30s; input video plus output ≤30s | `480p`, `720p`, `1080p` | Adaptive |
-| HappyWan | 2–45s | `480p`, `720p`, `1080p` | Adaptive |
-| PixVerse V7 | 3–60s | `480p`, `720p`, `1080p`, `2k` | Wide |
-| Kling 4.0 | 3–30s | `720p`, `1080p`, `4k` | Adaptive |
-| Kling 4.5 | 3–45s | `1080p` | Adaptive |
-| MAGI-2 | 4–30s | `1080p` | Wide |
+| Vidu Q1 | 5s | `1080p` | `16:9`, `9:16`, `1:1` |
+| Vidu Q2 | 2–8s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
+| Vidu Q2 Pro | 2–8s or `-1` | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
+| Vidu Q3 | 1–16s; `pro_ad` reference: 3–16s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
+| Vidu Q4 | Image: 3–16s; reference: 1–16s | `540p`, `720p`, `1080p`, `2k`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `9:21` |
+| Seedance 2 | 4–15s or `-1` | `480p`, `720p`, `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `adaptive` |
+| Seedance 2.5 | 4–30s | `480p`, `720p`, `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
+| Seedance 2.6 | 4–30s | `720p`, `1080p`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
+| Seedance 2.6 Flash | 4–30s | `720p`, `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
+| Wan 3 | 2–30s; input video plus output ≤30s | `480p`, `720p`, `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `adaptive` |
+| HappyWan | 2–45s | `480p`, `720p`, `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `adaptive` |
+| PixVerse V7 | 3–60s | `480p`, `720p`, `1080p`, `2k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
+| Kling 4.0 | 3–30s | `720p`, `1080p`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `adaptive` |
+| Kling 4.5 | 3–45s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `adaptive` |
+| MAGI-2 | 4–30s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
 
 `-1` selects automatic duration where listed. For Q2/Q2 Pro above 5s and Q3/Q4 above 10s, membership may be required. Q4 `2k` and `4k` may also require membership.
 
@@ -47,12 +45,12 @@ Use `--model` (also `--model-version`) with an alias, ID or quoted model name. C
 
 | Model | Resolution | Output ratio |
 | --- | --- | --- |
-| Vidu Q1 Image | `1080p` | Positive `w:h` |
-| Vidu Q2 Image | `1080p`, `2k`, `4k` | `auto` or `1:10`–`10:1` |
-| Nano Banana 2 and Pro | `1080p`, `2k`, `4k` | `auto` or positive `w:h` |
-| Nano Banana 2.1 | `1080p`, `2k`, `4k` | Standard |
-| Nano Banana 2 Lite | `1080p` | Standard |
-| GPT Image 2, 2.5 Fast/Pro, 2.6 Fast/Pro | `1080p`, `2k`, `4k` | `auto` or positive `w:h` |
+| Vidu Q1 Image | `1080p` | `16:9`, `9:16`, `1:1` |
+| Vidu Q2 Image | `1080p`, `2k`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `auto`; positive ratios from `1:10` to `10:1` |
+| Nano Banana 2 and Pro | `1080p`, `2k`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `auto` |
+| Nano Banana 2.1 | `1080p`, `2k`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
+| Nano Banana 2 Lite | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
+| GPT Image 2, 2.5 Fast/Pro, 2.6 Fast/Pro | `1080p`, `2k`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `auto` |
 
 Image duration is always zero. GPT Image 2.6 outputs PNG by default; `--output-format svg` takes one sample, and `--output-format gif` uses a square preset (`896x896_9` by default, or `640x640_16`).
 
@@ -64,7 +62,7 @@ Image duration is always zero. GPT Image 2.6 outputs PNG by default; `--output-f
 | `--image` | Repeat to supply images in order; accepts local files, supported HTTPS URLs or `ssupload:` references |
 | `--video`, `--audio`, `--material` | Add supported media references; materials use `name:id:version` |
 | `--with-audio=true` / `--with-audio=false` | Request or disable generated sound for video. `--audio` is an input, not an output toggle |
-| `--duration`, `--resolution`, `--aspect-ratio` | Set the exact output settings; use the model tables above |
+| `--duration`, `--resolution`, `--aspect-ratio` | Use the model tables above. For frame-based video, omit `--aspect-ratio` to use the input framing. |
 | `--sample-count` | Number of outputs, default `1`; model and account limits apply |
 | `--codec` | Video codec; defaults to `h265` |
 | `--wait --timeout SECONDS --output PATH` | Wait for a submitted job and optionally download its output |
