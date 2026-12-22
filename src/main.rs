@@ -205,7 +205,7 @@ enum TaskAction {
     Submit {
         #[arg(long = "type", value_name = "TYPE",
             value_parser = validators::parse_task_type,
-            help = "Task type: text2image, text2video, img2video, headtailimg2video, reference2image (alias: img2image), character2video")]
+            help = "Task type: t2v (text2video), i2v (img2video), f2f (headtailimg2video), r2v (character2video), t2i (text2image), r2i (reference2image, also img2image)")]
         task_type: String,
         #[arg(
             long,
@@ -233,7 +233,10 @@ enum TaskAction {
         audio_output: OutputAudioOptions,
         #[command(flatten)]
         image_output: commands::tasks::ImageOutputOptions,
-        #[arg(long, help = "Use eligible Image 2.6 trial quota. Requires 1080p, one sample, and normal scheduling.")]
+        #[arg(
+            long,
+            help = "Use eligible Image 2.6 trial quota. Requires 1080p, one sample, and normal scheduling."
+        )]
         use_trial: bool,
         #[arg(long = "video", action = clap::ArgAction::Append, help = "Reference video (local path or ssupload URI), repeatable for character2video. SD2.0: max 3, each 2-15s and total ≤15s, 407696-8847360 pixels; SD2.5: max 10; 3.1_pro references are selected by the server slot budget. SD videos: MP4/MOV, ≤200 MiB. Local video uses built-in MP4 parsing with ffprobe fallback. SD2.5: rounded duration 4-30s each, total ≤30s; no additional local FPS/geometry checks. Wan 3: max 5, each 1-15s, total ≤15s, ≤100 MiB; input video + output ≤30s. HappyWan: max 10 MP4/MOV clips, 2-45s each, ≤45s total, ≤200 MiB each.")]
         videos: Vec<String>,
@@ -498,7 +501,7 @@ enum TaskAction {
     Cost {
         #[arg(long = "type", value_name = "TYPE",
             value_parser = validators::parse_task_type,
-            help = "Task type: text2image, text2video, img2video, headtailimg2video, reference2image (alias: img2image), character2video")]
+            help = "Task type: t2v (text2video), i2v (img2video), f2f (headtailimg2video), r2v (character2video), t2i (text2image), r2i (reference2image, also img2image)")]
         task_type: String,
         #[arg(long,
             visible_alias = "model", ignore_case = true,

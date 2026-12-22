@@ -2,17 +2,20 @@
 
 [Install and configure](../README.md) · [Model names, aliases and IDs](../README.md#models)
 
-[Task types](#task-types) · [Model specifications](#model-specifications) · [Examples](#examples) · [Task management](#task-management) · [Credits and scheduling](#credits-and-scheduling) · [Media, elements and voices](#media-elements-and-voices)
+[CLI tasks](#cli-tasks) · [Model specifications](#model-specifications) · [Examples](#examples) · [Task management](#task-management) · [Credits and scheduling](#credits-and-scheduling) · [Media, elements and voices](#media-elements-and-voices)
 
-## Task types
+## CLI tasks
 
-| `--type` | Inputs |
-| --- | --- |
-| `text2video`, `text2image` | Text prompt |
-| `img2video` | One starting image |
-| `headtailimg2video` | First and last images, in order |
-| `character2video` | Prompt and model-supported references |
-| `reference2image` (alias `img2image`) | Image references or supported materials |
+| Shortcut | Full task name | Inputs and output |
+| --- | --- | --- |
+| `t2v` | `text2video` | Text prompt to video |
+| `i2v` | `img2video` | One starting image to video |
+| `f2f` | `headtailimg2video` | First and last frames to video, in order |
+| `r2v` | `character2video` | Prompt and model-supported references to video |
+| `t2i` | `text2image` | Text prompt to image |
+| `r2i` | `reference2image` | Image references or supported materials to image |
+
+The full names still work. `img2image` is also accepted for `r2i`.
 
 Use `--model` (also `--model-version`) with an alias, ID or quoted model name. Check [task compatibility](../README.md#models) before choosing settings. The service determines account access, pricing and any additional limits.
 
@@ -22,12 +25,12 @@ Use `--model` (also `--model-version`) with an alias, ID or quoted model name. C
 
 | Model | Duration | Resolution | Output ratio |
 | --- | --- | --- | --- |
-| Vidu 2.0 | Reference: 4s; image: 4s or 8s | `512`, `720p`; image also `1080p` | `16:9`, `9:16`, `1:1` |
+| Vidu 2.0 | I2V: 4s or 8s<br>R2V: 4s | I2V: `512`, `720p`, `1080p`<br>R2V: `512`, `720p` | `16:9`, `9:16`, `1:1` |
 | Vidu Q1 | 5s | `1080p` | `16:9`, `9:16`, `1:1` |
 | Vidu Q2 | 2–8s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
 | Vidu Q2 Pro | 2–8s or `-1` | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
-| Vidu Q3 | 1–16s; `pro_ad` reference: 3–16s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
-| Vidu Q4 | Image: 3–16s; reference: 1–16s | `540p`, `720p`, `1080p`, `2k`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `9:21` |
+| Vidu Q3 | 1–16s<br>R2V with `pro_ad`: 3–16s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
+| Vidu Q4 | I2V: 3–16s<br>R2V: 1–16s | `540p`, `720p`, `1080p`, `2k`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `9:21` |
 | Seedance 2 | 4–15s or `-1` | `480p`, `720p`, `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `adaptive` |
 | Seedance 2.5 | 4–30s | `480p`, `720p`, `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
 | Seedance 2.6 | 4–30s | `720p`, `1080p`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
@@ -39,7 +42,11 @@ Use `--model` (also `--model-version`) with an alias, ID or quoted model name. C
 | Kling 4.5 | 3–45s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `adaptive` |
 | MAGI-2 | 4–30s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9` |
 
+`pro_ad` is the Q3 reference-video advertising mode (`--model q3 --type r2v --transition pro_ad`). It is a `--transition` value, not a model alias; use 3–16 seconds.
+
 `-1` selects automatic duration where listed. For Q2/Q2 Pro above 5s and Q3/Q4 above 10s, membership may be required. Q4 `2k` and `4k` may also require membership.
+
+**Subscription membership may be required** for Seedance, Wan, HappyWan, PixVerse, Kling, MAGI, GPT Image and Nano Banana models. The service determines eligibility and trial availability.
 
 ### Image
 
@@ -74,10 +81,10 @@ Seedance 2, Seedance 2.5, Wan 3, Q4 and HappyWan have model-specific input limit
 Request a quote first. These commands do not upload files, start jobs or spend credits:
 
 ```bash
-vidu-cli task cost --type text2image --model nb-2.1 \
+vidu-cli task cost --type t2i --model nb-2.1 \
   --resolution 1080p --aspect-ratio 16:9 --schedule-mode normal
 
-vidu-cli task cost --type text2video --model sd-2.6-flash \
+vidu-cli task cost --type t2v --model sd-2.6-flash \
   --duration 5 --resolution 1080p --aspect-ratio 16:9 \
   --with-audio=true --schedule-mode normal
 ```
@@ -85,11 +92,11 @@ vidu-cli task cost --type text2video --model sd-2.6-flash \
 Submit only when you want to generate. The commands below **can spend credits**:
 
 ```bash
-vidu-cli task submit --type text2image --model nb-2.1 \
+vidu-cli task submit --type t2i --model nb-2.1 \
   --prompt "A blue ceramic mug on a wooden table, soft morning light" \
   --resolution 1080p --aspect-ratio 16:9 --schedule-mode normal --wait
 
-vidu-cli task submit --type text2video --model sd-2.6-flash \
+vidu-cli task submit --type t2v --model sd-2.6-flash \
   --prompt "Slow tracking shot along a harbour at dawn, gulls and gentle waves" \
   --duration 5 --resolution 1080p --aspect-ratio 16:9 \
   --with-audio=true --schedule-mode normal --wait

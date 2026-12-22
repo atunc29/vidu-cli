@@ -24,7 +24,15 @@ pub const TASK_TYPES: &[&str] = &[
 ];
 
 /// Type aliases: user-friendly shorthand -> canonical type
-pub const TYPE_ALIASES: &[(&str, &str)] = &[("img2image", "reference2image")];
+pub const TYPE_ALIASES: &[(&str, &str)] = &[
+    ("t2v", "text2video"),
+    ("i2v", "img2video"),
+    ("f2f", "headtailimg2video"),
+    ("r2v", "character2video"),
+    ("t2i", "text2image"),
+    ("r2i", "reference2image"),
+    ("img2image", "reference2image"),
+];
 
 /// Seedance 2.0 model ID used by the main-site task API.
 pub const SEEDANCE_2_0_MODEL_VERSION: &str = "3.2_a";
@@ -74,11 +82,20 @@ pub fn validate_output_audio(task_type: &str, with_audio: Option<bool>) -> Resul
     Ok(())
 }
 
+#[test]
+fn generation_shortcuts_normalize_to_wire_types() {
+    for (short, full) in TYPE_ALIASES {
+        assert_eq!(parse_task_type(short).unwrap(), *full);
+        assert_eq!(parse_task_type(&short.to_uppercase()).unwrap(), *full);
+        assert_eq!(parse_task_type(full).unwrap(), *full);
+    }
+}
+
 /// Parse and normalize task type (handles aliases)
 pub fn parse_task_type(input: &str) -> Result<String, String> {
     // Check aliases first
     for (alias, canonical) in TYPE_ALIASES {
-        if input == *alias {
+        if input.eq_ignore_ascii_case(alias) {
             return Ok(canonical.to_string());
         }
     }

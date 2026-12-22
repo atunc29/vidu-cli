@@ -167,17 +167,17 @@ mod tests {
     }
 
     #[test]
-    fn reference_lists_each_model_and_alias_with_its_backend_id() {
+    fn readme_lists_each_model_and_alias_with_its_cli_id() {
         let reference = include_str!("../README.md");
         for model in NAMES {
             let modes: &[(&str, &str)] = match model.media {
                 Media::Video => &[
-                    ("T", "text2video"),
-                    ("I", "img2video"),
-                    ("F", "headtailimg2video"),
-                    ("R", "character2video"),
+                    ("T2V", "text2video"),
+                    ("I2V", "img2video"),
+                    ("F2F", "headtailimg2video"),
+                    ("R2V", "character2video"),
                 ],
-                Media::Image => &[("T", "text2image"), ("R", "reference2image")],
+                Media::Image => &[("T2I", "text2image"), ("R2I", "reference2image")],
             };
             let tasks = modes
                 .iter()
