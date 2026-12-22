@@ -4942,7 +4942,7 @@ fn element_table_displays_generation_names_without_changing_json() {
     });
     let output = server.run(&["--format", "table", "element", "get", "42"]);
     assert!(output.status.success());
-    assert!(String::from_utf8(output.stdout).unwrap().contains("第二代"));
+    assert!(String::from_utf8(output.stdout).unwrap().contains("Second generation"));
     server.finish();
 }
 
@@ -5204,7 +5204,7 @@ fn cli_nopeak_explicit_low_speed_and_fourth_call_submit_without_paid_quote() {
         } else {
             assert_eq!(
                 data["message"],
-                "低速模式预计生成时间6小时以上，可使用积分加速"
+                "Low-speed mode is estimated to take at least six hours. You can use credits to accelerate."
             );
         }
         server.finish();

@@ -633,8 +633,8 @@ fn format_edition(element: &mut Value) {
         .and_then(Value::as_u64)
         .or_else(|| edition.and_then(Value::as_str).and_then(|v| v.parse().ok()));
     match number {
-        Some(1) => element["edition"] = json!("第一代"),
-        Some(2) => element["edition"] = json!("第二代"),
+        Some(1) => element["edition"] = json!("First generation"),
+        Some(2) => element["edition"] = json!("Second generation"),
         _ => {}
     }
 }

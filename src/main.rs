@@ -43,7 +43,7 @@ enum Group {
         #[command(subcommand)]
         action: Box<TaskAction>,
     },
-    /// Element (主体) operations
+    /// Element (reference material) operations
     Element {
         #[command(subcommand)]
         action: ElementAction,

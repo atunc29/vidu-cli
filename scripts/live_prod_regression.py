@@ -301,7 +301,7 @@ class ProductionRunner(Runner):
         f=self.path/'voice_create.json'
         if not f.exists():return None
         log=json.loads(f.read_text()).get('stderr','')
-        match=re.search(r'录音上传 ID: (\d+)',log)
+        match=re.search(r'Recording upload ID: (\d+)',log)
         return match.group(1) if match else None
     def charges(self):
         super().charges()

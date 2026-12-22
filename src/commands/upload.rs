@@ -402,7 +402,7 @@ pub fn upload_voice_audio(path: &str, duration: f64, mime: &str) -> String {
             Some("create_voice_upload"),
         );
     }
-    eprintln!("录音上传 ID: {id}；正在上传并等待审核");
+    eprintln!("Recording upload ID: {id}; uploading and waiting for moderation");
     let step = format!("voice_upload:{id}");
     let (etag,) = client::put_raw_large(
         put_url,
@@ -430,7 +430,7 @@ pub fn upload_voice_audio(path: &str, duration: f64, mime: &str) -> String {
             Some(&step),
         );
     }
-    eprintln!("录音审核通过，上传 ID: {id}");
+    eprintln!("Recording passed moderation; upload ID: {id}");
     expected
 }
 

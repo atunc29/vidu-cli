@@ -146,25 +146,21 @@ mod tests {
     }
 
     #[test]
-    fn readmes_list_each_model_and_alias_with_its_backend_id() {
-        for readme in [
-            include_str!("../README.md"),
-            include_str!("../README.zh.md"),
-        ] {
-            for model in NAMES {
-                let aliases = model
-                    .aliases
-                    .iter()
-                    .map(|alias| format!("`{alias}`"))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let row = format!("| {} | {} | `{}` |", model.name, aliases, model.id);
-                assert_eq!(
-                    readme.lines().filter(|line| line.ends_with(&row)).count(),
-                    1,
-                    "{row}"
-                );
-            }
+    fn readme_lists_each_model_and_alias_with_its_backend_id() {
+        let readme = include_str!("../README.md");
+        for model in NAMES {
+            let aliases = model
+                .aliases
+                .iter()
+                .map(|alias| format!("`{alias}`"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let row = format!("| {} | {} | `{}` |", model.name, aliases, model.id);
+            assert_eq!(
+                readme.lines().filter(|line| line.ends_with(&row)).count(),
+                1,
+                "{row}"
+            );
         }
     }
 

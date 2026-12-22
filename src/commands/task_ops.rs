@@ -685,8 +685,8 @@ pub fn finish_submission(
     result
 }
 
-const LOW_SPEED_PROMPT: &str = "低速模式预计生成时间6小时以上，推荐使用加速模式 提速 90%以上";
-const LOW_SPEED_REMINDER: &str = "低速模式预计生成时间6小时以上，可使用积分加速";
+const LOW_SPEED_PROMPT: &str = "Low-speed mode is estimated to take at least six hours. Accelerated mode can reduce generation time by more than 90%.";
+const LOW_SPEED_REMINDER: &str = "Low-speed mode is estimated to take at least six hours. You can use credits to accelerate.";
 
 #[derive(Deserialize)]
 struct NopeakPreference {
@@ -833,9 +833,9 @@ pub(super) fn prepare_nopeak(body: &mut Value, explicit: Option<bool>) -> Option
     }
     body["settings"]["nopeak_accelerated"] = json!(accelerated);
     let message = if accelerated {
-        format!("本次闲时积分加速消耗 {credits} 积分，同时消耗闲时额度")
+        format!("Off-peak acceleration costs {credits} credits and uses off-peak quota.")
     } else if !preference.can_accelerate {
-        "低速模式预计生成时间6小时以上".to_string()
+        "Low-speed mode is estimated to take at least six hours.".to_string()
     } else if preference.confirmation_required {
         LOW_SPEED_PROMPT.to_string()
     } else {
@@ -900,7 +900,7 @@ pub fn accelerate(task_ids: &[String], confirm: bool) -> Value {
             Some("NopeakConfirmationRequired"), Some("nopeak_acceleration_confirmation"), Some(&quote), None, None,
             Some("Show each task's eligibility and cost, and the total, to the user. After confirmation, repeat this command with --confirm. No acceleration was performed."));
     }
-    eprintln!("本次批量闲时积分加速报价 {total} 积分");
+    eprintln!("Batch off-peak acceleration quote: {total} credits.");
     // Eligibility and the current price are rechecked by the existing backend.
     // Send IDs only; never trust/replay a client-provided debit amount.
     client::request_json(

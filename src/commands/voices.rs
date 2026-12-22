@@ -289,7 +289,7 @@ fn read_status(id: &str, deadline: Instant, snapshot: bool) -> Value {
                     .unwrap_or_else(|e| status_failure("parse_error", &e, id, &state, None));
                 let next = event["state"].as_str().unwrap();
                 if next != state {
-                    eprintln!("音色 {id}: {next}");
+                    eprintln!("Voice {id}: {next}");
                     state = next.to_string();
                 }
                 if state == "failed" {
