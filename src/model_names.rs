@@ -46,11 +46,11 @@ model_names! {
     Image "3.1" => "Vidu Q2 Image": "vidu-img-q2", "img-q2";
     Image "3.2_fast_m" => "Vidu Q3 Fast": "vidu-image-q3-fast", "img-q3-fast", "img-q3-f";
     Image "3.2_pro_m" => "Vidu Q3 Pro": "vidu-image-q3-pro", "img-q3-pro", "img-q3-p";
-    Image "3.2_image_2" => "GPT Image 2": "gpt-image-2", "img-gpt-2";
-    Image "3.2_image_2_5_fast" => "GPT Image 2.5 Fast": "gpt-image-2.5-fast", "img-gpt-2.5-fast", "img-gpt-2.5-f";
-    Image "3.2_image_2_5_pro" => "GPT Image 2.5 Pro": "gpt-image-2.5-pro", "img-gpt-2.5-pro", "img-gpt-2.5-p";
-    Image "3.2_image_2_6_fast" => "GPT Image 2.6 Fast": "gpt-image-2.6-fast", "img-gpt-2.6-fast", "img-gpt-2.6-f";
-    Image "3.2_image_2_6_pro" => "GPT Image 2.6 Pro": "gpt-image-2.6-pro", "img-gpt-2.6-pro", "img-gpt-2.6-p";
+    Image "3.2_image_2" => "GPT Image 2": "gpt-2", "gpt-image-2", "img-gpt-2";
+    Image "3.2_image_2_5_fast" => "GPT Image 2.5 Fast": "gpt-2.5-fast", "gpt-image-2.5-fast", "img-gpt-2.5-fast";
+    Image "3.2_image_2_5_pro" => "GPT Image 2.5 Pro": "gpt-2.5-pro", "gpt-image-2.5-pro", "img-gpt-2.5-pro";
+    Image "3.2_image_2_6_fast" => "GPT Image 2.6 Fast": "gpt-2.6-fast", "gpt-image-2.6-fast", "img-gpt-2.6-fast";
+    Image "3.2_image_2_6_pro" => "GPT Image 2.6 Pro": "gpt-2.6-pro", "gpt-image-2.6-pro", "img-gpt-2.6-pro";
 }
 
 #[derive(Clone, Debug)]
@@ -160,6 +160,29 @@ mod tests {
                 readme.lines().filter(|line| line.ends_with(&row)).count(),
                 1,
                 "{row}"
+            );
+        }
+    }
+
+    #[test]
+    fn gpt_image_fast_and_pro_suffixes_must_be_spelled_out() {
+        for removed in [
+            "img-gpt-2.5-f",
+            "img-gpt-2.5-p",
+            "img-gpt-2.6-f",
+            "img-gpt-2.6-p",
+        ] {
+            let error = Cli::try_parse_from([
+                "vidu-cli",
+                "task",
+                "cost",
+                "--type",
+                "text2image",
+                "--model",
+                removed,
+            ]);
+            assert!(
+                matches!(error, Err(err) if err.kind() == clap::error::ErrorKind::InvalidValue)
             );
         }
     }

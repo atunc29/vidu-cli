@@ -45,7 +45,7 @@ Without `--wait`, `submit` returns a task ID for later use with `vidu-cli task g
 
 `task submit`, `task cost` and `task rerun` accept the names and aliases below on either `--model` or `--model-version`. Quote values that contain spaces. Existing IDs still work; `3.1` is shared by Vidu Q2 video and Vidu Q2 Image, whereas `q2` and `img-q2` select distinct task families. The CLI forwards the same backend ID, so aliases do not change model eligibility, pricing or supported task types.
 
-| Media | Model name | Aliases | API ID |
+| Media | Model name | CLI Names | Legacy ID |
 | --- | --- | --- | --- |
 | Video | Seedance 2 | `seedance-2`, `sd-2`, `Seedance 2.0` | `3.2_a` |
 | Video | Seedance 2.5 | `seedance-2.5`, `sd-2.5` | `viduq3.1-drama-std` |
@@ -59,11 +59,11 @@ Without `--wait`, `submit` returns a task ID for later use with `vidu-cli task g
 | Image | Vidu Q2 Image | `vidu-img-q2`, `img-q2` | `3.1` |
 | Image | Vidu Q3 Fast | `vidu-image-q3-fast`, `img-q3-fast`, `img-q3-f` | `3.2_fast_m` |
 | Image | Vidu Q3 Pro | `vidu-image-q3-pro`, `img-q3-pro`, `img-q3-p` | `3.2_pro_m` |
-| Image | GPT Image 2 | `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
-| Image | GPT Image 2.5 Fast | `gpt-image-2.5-fast`, `img-gpt-2.5-fast`, `img-gpt-2.5-f` | `3.2_image_2_5_fast` |
-| Image | GPT Image 2.5 Pro | `gpt-image-2.5-pro`, `img-gpt-2.5-pro`, `img-gpt-2.5-p` | `3.2_image_2_5_pro` |
-| Image | GPT Image 2.6 Fast | `gpt-image-2.6-fast`, `img-gpt-2.6-fast`, `img-gpt-2.6-f` | `3.2_image_2_6_fast` |
-| Image | GPT Image 2.6 Pro | `gpt-image-2.6-pro`, `img-gpt-2.6-pro`, `img-gpt-2.6-p` | `3.2_image_2_6_pro` |
+| Image | GPT Image 2 | `gpt-2`, `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
+| Image | GPT Image 2.5 Fast | `gpt-2.5-fast`, `gpt-image-2.5-fast`, `img-gpt-2.5-fast` | `3.2_image_2_5_fast` |
+| Image | GPT Image 2.5 Pro | `gpt-2.5-pro`, `gpt-image-2.5-pro`, `img-gpt-2.5-pro` | `3.2_image_2_5_pro` |
+| Image | GPT Image 2.6 Fast | `gpt-2.6-fast`, `gpt-image-2.6-fast`, `img-gpt-2.6-fast` | `3.2_image_2_6_fast` |
+| Image | GPT Image 2.6 Pro | `gpt-2.6-pro`, `gpt-image-2.6-pro`, `img-gpt-2.6-pro` | `3.2_image_2_6_pro` |
 
 ## Reference
 
