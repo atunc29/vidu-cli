@@ -43,27 +43,34 @@ Without `--wait`, `submit` returns a task ID for later use with `vidu-cli task g
 
 ## Model names and aliases
 
-`task submit`, `task cost` and `task rerun` accept the names and aliases below on either `--model` or `--model-version`. Quote values that contain spaces. Existing IDs still work; `3.1` is shared by Vidu Q2 video and Vidu Q2 Image, whereas `q2` and `img-q2` select distinct task families. The CLI forwards the same backend ID, so aliases do not change model eligibility, pricing or supported task types.
+`task submit`, `task cost` and `task rerun` accept the model names, CLI aliases and CLI IDs below on either `--model` or `--model-version`. Quote values that contain spaces. The CLI ID `3.1` is shared by Vidu Q2 video and Vidu Q2 Image, whereas `q2` and `img-q2` select distinct task families. The CLI forwards the same backend ID, so aliases do not change model eligibility, pricing or supported task types.
 
-| Media | Model name | CLI Names | Legacy ID |
-| --- | --- | --- | --- |
-| Video | Seedance 2 | `seedance-2`, `sd-2`, `Seedance 2.0` | `3.2_a` |
-| Video | Seedance 2.5 | `seedance-2.5`, `sd-2.5` | `viduq3.1-drama-std` |
-| Video | Wan 3 | `wan-3.0`, `wan-3`, `Wan 3.0` | `viduq2-drama-std` |
-| Video | Vidu Q1 | `vidu-q1`, `q1` | `3.0` |
-| Video | Vidu Q2 | `vidu-q2`, `q2` | `3.1` |
-| Video | Vidu Q2 Pro | `vidu-q2-pro`, `q2-pro` | `3.1_pro` |
-| Video | Vidu Q3 | `vidu-q3`, `q3` | `3.2` |
-| Video | Vidu Q4 | `vidu-q4`, `q4` | `3.4` |
-| Video | HappyWan | `happywan`, `hw` | `happywan` |
-| Image | Vidu Q2 Image | `vidu-img-q2`, `img-q2` | `3.1` |
-| Image | Vidu Q3 Fast | `vidu-image-q3-fast`, `img-q3-fast` | `3.2_fast_m` |
-| Image | Vidu Q3 Pro | `vidu-image-q3-pro`, `img-q3-pro` | `3.2_pro_m` |
-| Image | GPT Image 2 | `gpt-2`, `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
-| Image | GPT Image 2.5 Fast | `gpt-2.5-fast`, `gpt-image-2.5-fast`, `img-gpt-2.5-fast` | `3.2_image_2_5_fast` |
-| Image | GPT Image 2.5 Pro | `gpt-2.5-pro`, `gpt-image-2.5-pro`, `img-gpt-2.5-pro` | `3.2_image_2_5_pro` |
-| Image | GPT Image 2.6 Fast | `gpt-2.6-fast`, `gpt-image-2.6-fast`, `img-gpt-2.6-fast` | `3.2_image_2_6_fast` |
-| Image | GPT Image 2.6 Pro | `gpt-2.6-pro`, `gpt-image-2.6-pro`, `img-gpt-2.6-pro` | `3.2_image_2_6_pro` |
+### Video models
+
+| Model Name | CLI Aliases | CLI ID |
+| --- | --- | --- |
+| Seedance 2 | `seedance-2`, `sd-2` | `3.2_a` |
+| Seedance 2.5 | `seedance-2.5`, `sd-2.5` | `viduq3.1-drama-std` |
+| Wan 3 | `wan-3.0`, `wan-3` | `viduq2-drama-std` |
+| Vidu Q1 | `vidu-q1`, `q1` | `3.0` |
+| Vidu Q2 | `vidu-q2`, `q2` | `3.1` |
+| Vidu Q2 Pro | `vidu-q2-pro`, `q2-pro` | `3.1_pro` |
+| Vidu Q3 | `vidu-q3`, `q3` | `3.2` |
+| Vidu Q4 | `vidu-q4`, `q4` | `3.4` |
+| HappyWan | `happywan`, `hw` | `happywan` |
+
+### Image models
+
+| Model Name | CLI Aliases | CLI ID |
+| --- | --- | --- |
+| Vidu Q2 Image | `vidu-img-q2`, `img-q2` | `3.1` |
+| Vidu Q3 Fast | `vidu-image-q3-fast`, `img-q3-fast` | `3.2_fast_m` |
+| Vidu Q3 Pro | `vidu-image-q3-pro`, `img-q3-pro` | `3.2_pro_m` |
+| GPT Image 2 | `gpt-2`, `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
+| GPT Image 2.5 Fast | `gpt-2.5-fast`, `gpt-image-2.5-fast`, `img-gpt-2.5-fast` | `3.2_image_2_5_fast` |
+| GPT Image 2.5 Pro | `gpt-2.5-pro`, `gpt-image-2.5-pro`, `img-gpt-2.5-pro` | `3.2_image_2_5_pro` |
+| GPT Image 2.6 Fast | `gpt-2.6-fast`, `gpt-image-2.6-fast`, `img-gpt-2.6-fast` | `3.2_image_2_6_fast` |
+| GPT Image 2.6 Pro | `gpt-2.6-pro`, `gpt-image-2.6-pro`, `img-gpt-2.6-pro` | `3.2_image_2_6_pro` |
 
 ## Reference
 

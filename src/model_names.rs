@@ -14,7 +14,7 @@ struct ModelName {
     aliases: &'static [&'static str],
 }
 
-// Keep display names, CLI aliases and help together. Legacy IDs have no media
+// Keep display names, CLI aliases and help together. CLI IDs have no media
 // constraint here: in particular, the API uses 3.1 for both video and image.
 macro_rules! model_names {
     ($( $media:ident $id:literal => $name:literal : $($alias:literal),+; )+) => {
@@ -26,7 +26,7 @@ macro_rules! model_names {
         }),+];
 
         pub const HELP: &str = concat!(
-            "Model names for --model / --model-version (legacy IDs still work):\n",
+            "Model names for --model / --model-version (CLI IDs and aliases):\n",
             $("  ", stringify!($media), ": ", $name, " [", $id, "] —", $(" ", $alias,)+ "\n",)+
             "Quote names containing spaces, for example --model \"Seedance 2.5\"."
         );
@@ -34,9 +34,9 @@ macro_rules! model_names {
 }
 
 model_names! {
-    Video "3.2_a" => "Seedance 2": "seedance-2", "sd-2", "Seedance 2.0";
+    Video "3.2_a" => "Seedance 2": "seedance-2", "sd-2";
     Video "viduq3.1-drama-std" => "Seedance 2.5": "seedance-2.5", "sd-2.5";
-    Video "viduq2-drama-std" => "Wan 3": "wan-3.0", "wan-3", "Wan 3.0";
+    Video "viduq2-drama-std" => "Wan 3": "wan-3.0", "wan-3";
     Video "3.0" => "Vidu Q1": "vidu-q1", "q1";
     Video "3.1" => "Vidu Q2": "vidu-q2", "q2";
     Video "3.1_pro" => "Vidu Q2 Pro": "vidu-q2-pro", "q2-pro";
@@ -165,7 +165,7 @@ mod tests {
     }
 
     #[test]
-    fn fast_and_pro_suffixes_must_be_spelled_out() {
+    fn removed_aliases_are_rejected() {
         let image_aliases = [
             "img-gpt-2.5-f",
             "img-gpt-2.5-p",
@@ -177,7 +177,7 @@ mod tests {
         let removed_aliases = image_aliases
             .into_iter()
             .map(|alias| (alias, "text2image"))
-            .chain(std::iter::once(("q2-p", "character2video")));
+            .chain(["q2-p", "Seedance 2.0", "Wan 3.0"].map(|alias| (alias, "character2video")));
         for (alias, task_type) in removed_aliases {
             let error = Cli::try_parse_from([
                 "vidu-cli", "task", "cost", "--type", task_type, "--model", alias,
@@ -189,7 +189,7 @@ mod tests {
     }
 
     #[test]
-    fn legacy_ids_keep_their_existing_validation_path() {
+    fn cli_ids_keep_their_existing_validation_path() {
         for id in validators::MODEL_VERSIONS {
             let value = ModelSelection((*id).into());
             assert_eq!(value.id_for("text2video").unwrap(), *id);
