@@ -47,8 +47,13 @@ model_names! {
     Video "kling-4.0" => "Kling 4.0": "kling-4.0", "kling-4";
     Video "magi-2" => "MAGI-2": "magi-2";
     Video "viduq4.1-drama-std" => "Seedance 2.6": "seedance-2.6", "sd-2.6";
+    Video "viduq4.1-drama-fast" => "Seedance 2.6 Flash": "seedance-2.6-flash", "sd-2.6-flash";
+    Video "kling-4.5" => "Kling 4.5": "kling-4.5";
+    Video "2.0" => "Vidu 2.0": "vidu-2.0";
+    Image "3.2_lite_m" => "Nano Banana 2 Lite": "nano-banana-2-lite", "nb-2-lite";
+    Image "3.0" => "Vidu Q1 Image": "vidu-img-q1", "img-q1";
     Image "3.1" => "Vidu Q2 Image": "vidu-img-q2", "img-q2";
-    Image "3.2_fast_m" => "Nano Banana 2 Lite": "nano-banana-2", "nb-2", "vidu-image-q3-fast", "img-q3-fast";
+    Image "3.2_fast_m" => "Nano Banana 2": "nano-banana-2", "nb-2", "vidu-image-q3-fast", "img-q3-fast";
     Image "3.2_pro_m" => "Nano Banana Pro": "nano-banana-pro", "nb-pro", "vidu-image-q3-pro", "img-q3-pro";
     Image "3.2_fast_m_2_1" => "Nano Banana 2.1": "nano-banana-2.1", "nb-2.1";
     Image "3.2_image_2" => "GPT Image 2": "gpt-2", "gpt-image-2", "img-gpt-2";
@@ -162,18 +167,41 @@ mod tests {
     }
 
     #[test]
-    fn readme_lists_each_model_and_alias_with_its_backend_id() {
-        let readme = include_str!("../README.md");
+    fn reference_lists_each_model_and_alias_with_its_backend_id() {
+        let reference = include_str!("../docs/cli-reference.md");
         for model in NAMES {
+            let modes: &[(&str, &str)] = match model.media {
+                Media::Video => &[
+                    ("T", "text2video"),
+                    ("I", "img2video"),
+                    ("F", "headtailimg2video"),
+                    ("R", "character2video"),
+                ],
+                Media::Image => &[("T", "text2image"), ("R", "reference2image")],
+            };
+            let tasks = modes
+                .iter()
+                .filter(|(_, task)| validators::supports_generation_task(model.id, task))
+                .map(|(label, _)| *label)
+                .collect::<Vec<_>>()
+                .join(", ");
+            let preset = if crate::account_models::get(model.id).is_some() {
+                "†"
+            } else {
+                ""
+            };
             let aliases = model
                 .aliases
                 .iter()
                 .map(|alias| format!("`{alias}`"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            let row = format!("| {} | {} | `{}` |", model.name, aliases, model.id);
+            let row = format!(
+                "| {tasks}{preset} | {} | {} | `{}` |",
+                model.name, aliases, model.id
+            );
             assert_eq!(
-                readme.lines().filter(|line| line.ends_with(&row)).count(),
+                reference.lines().filter(|line| *line == row).count(),
                 1,
                 "{row}"
             );

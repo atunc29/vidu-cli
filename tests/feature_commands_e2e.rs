@@ -3837,6 +3837,16 @@ fn account_model_presets_use_the_observed_wire_settings() {
             Some(true),
             Some("vidu"),
         ),
+        ("sd-2.6-flash", "viduq4.1-drama-fast", "character2video", 5, "720p", "16:9", Some(true), Some("vidu")),
+        ("sd-2.6-flash", "viduq4.1-drama-fast", "img2video", 5, "720p", "16:9", Some(true), Some("vidu")),
+        ("sd-2.6-flash", "viduq4.1-drama-fast", "text2video", 5, "720p", "16:9", Some(true), Some("vidu")),
+        ("kling-4.5", "kling-4.5", "img2video", 5, "1080p", "16:9", Some(false), Some("vidu")),
+        ("kling-4.5", "kling-4.5", "text2video", 5, "1080p", "16:9", Some(false), Some("vidu")),
+        ("vidu-2.0", "2.0", "character2video", 4, "720p", "16:9", Some(false), Some("vidu")),
+        ("vidu-2.0", "2.0", "img2video", 4, "720p", "16:9", Some(false), Some("vidu")),
+        ("nb-2-lite", "3.2_lite_m", "reference2image", 0, "1080p", "16:9", None, None),
+        ("nb-2-lite", "3.2_lite_m", "text2image", 0, "1080p", "16:9", None, None),
+        ("img-q1", "3.0", "reference2image", 0, "1080p", "16:9", None, None),
     ] {
         let duration_arg = duration.to_string();
         let mut query = vec![
@@ -3855,8 +3865,11 @@ fn account_model_presets_use_the_observed_wire_settings() {
         if let Some(audio) = audio {
             query.push(("settings.with_audio", if audio { "true" } else { "false" }));
         }
-        let prompts = json!([{"type":"text","content":"Fixture prompt"},
-                             {"type":"image","content":"ssupload:?id=123"}]);
+        let needs_image = !matches!(task_type, "text2video" | "text2image");
+        let mut prompts = vec![json!({"type":"text","content":"Fixture prompt"})];
+        if needs_image {
+            prompts.push(json!({"type":"image","content":"ssupload:?id=123"}));
+        }
         let mut settings = json!({"model_version": id, "duration": duration, "resolution": resolution,
             "aspect_ratio": ratio, "sample_count": 1, "codec": "h265", "schedule_mode": "normal"});
         if let Some(vendor) = vendor {
@@ -3881,7 +3894,10 @@ fn account_model_presets_use_the_observed_wire_settings() {
             assert_eq!(body["settings"]["schedule_mode"], "normal");
             assert_eq!(body["settings"]["with_audio"].as_bool(), audio);
             assert_eq!(body["input"]["with_audio"].as_bool(), audio);
-            assert_eq!(body["input"]["prompts"][1]["content"], "ssupload:?id=123");
+            assert_eq!(body["input"]["prompts"].as_array().unwrap().len(), if needs_image { 2 } else { 1 });
+            if needs_image {
+                assert_eq!(body["input"]["prompts"][1]["content"], "ssupload:?id=123");
+            }
         };
         let server = Mock::new(|_| {
             vec![
@@ -3917,9 +3933,10 @@ fn account_model_presets_use_the_observed_wire_settings() {
             "submit",
             "--prompt",
             "Fixture prompt",
-            "--image",
-            "ssupload:?id=123",
         ];
+        if needs_image {
+            submit.extend(["--image", "ssupload:?id=123"]);
+        }
         submit.extend(&flags);
         assert_eq!(envelope(&server.run(&submit), true)["task_id"], "submitted");
         assert_eq!(

@@ -1,5 +1,4 @@
-//! Vidu account models with successful task-history examples but no upstream CLI contract.
-//! Keep the initial presets to observed combinations rather than assuming provider limits.
+//! Narrow CLI presets for Vidu account models. The account service controls access and pricing.
 
 use serde_json::Value;
 
@@ -8,6 +7,10 @@ pub const PIXVERSE_V7: &str = "pixverse-v7";
 pub const KLING_4: &str = "kling-4.0";
 pub const MAGI_2: &str = "magi-2";
 pub const Q4_1_DRAMA: &str = "viduq4.1-drama-std";
+pub const SEEDANCE_26_FLASH: &str = "viduq4.1-drama-fast";
+pub const KLING_45: &str = "kling-4.5";
+pub const VIDU_20: &str = "2.0";
+pub const NANO_BANANA_LITE: &str = "3.2_lite_m";
 
 struct Preset {
     duration: i64,
@@ -16,7 +19,7 @@ struct Preset {
 }
 
 pub struct AccountModel {
-    pub task_type: &'static str,
+    pub task_types: &'static [&'static str],
     pub video_audio: Option<bool>,
     presets: &'static [Preset],
 }
@@ -67,9 +70,9 @@ impl AccountModel {
 }
 
 pub fn get(id: &str) -> Option<AccountModel> {
-    let (task_type, video_audio, presets): (_, _, &[_]) = match id {
+    let (task_types, video_audio, presets): (&[_], _, &[_]) = match id {
         NANO_BANANA_21 => (
-            "reference2image",
+            &["reference2image"][..],
             None,
             &[Preset {
                 duration: 0,
@@ -78,7 +81,7 @@ pub fn get(id: &str) -> Option<AccountModel> {
             }],
         ),
         PIXVERSE_V7 => (
-            "character2video",
+            &["character2video"][..],
             Some(true),
             &[Preset {
                 duration: 5,
@@ -87,7 +90,7 @@ pub fn get(id: &str) -> Option<AccountModel> {
             }],
         ),
         KLING_4 => (
-            "character2video",
+            &["character2video"][..],
             Some(false),
             &[Preset {
                 duration: 5,
@@ -96,7 +99,7 @@ pub fn get(id: &str) -> Option<AccountModel> {
             }],
         ),
         MAGI_2 => (
-            "character2video",
+            &["character2video"][..],
             Some(false),
             &[
                 Preset {
@@ -112,7 +115,7 @@ pub fn get(id: &str) -> Option<AccountModel> {
             ],
         ),
         Q4_1_DRAMA => (
-            "character2video",
+            &["character2video"][..],
             Some(true),
             &[Preset {
                 duration: 30,
@@ -120,10 +123,46 @@ pub fn get(id: &str) -> Option<AccountModel> {
                 aspect_ratio: "16:9",
             }],
         ),
+        SEEDANCE_26_FLASH => (
+            &["character2video", "img2video", "text2video"],
+            Some(true),
+            &[Preset {
+                duration: 5,
+                resolution: "720p",
+                aspect_ratio: "16:9",
+            }],
+        ),
+        KLING_45 => (
+            &["img2video", "text2video"],
+            Some(false),
+            &[Preset {
+                duration: 5,
+                resolution: "1080p",
+                aspect_ratio: "16:9",
+            }],
+        ),
+        VIDU_20 => (
+            &["character2video", "img2video"],
+            Some(false),
+            &[Preset {
+                duration: 4,
+                resolution: "720p",
+                aspect_ratio: "16:9",
+            }],
+        ),
+        NANO_BANANA_LITE => (
+            &["reference2image", "text2image"],
+            None,
+            &[Preset {
+                duration: 0,
+                resolution: "1080p",
+                aspect_ratio: "16:9",
+            }],
+        ),
         _ => return None,
     };
     Some(AccountModel {
-        task_type,
+        task_types,
         video_audio,
         presets,
     })

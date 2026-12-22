@@ -1,6 +1,13 @@
 # Vidu CLI reference
 
-This reference covers the commands in the [atunc29 fork](../README.md).
+See the [README](../README.md) to install and configure this fork. This page is the reference for CLI model names, task compatibility and command options.
+
+- [Models and task types](#models-and-task-types)
+- [Generation settings and examples](#generation-settings-and-examples)
+- [Task history and results](#task-history-and-results)
+- [Credits and scheduling](#credits-and-scheduling)
+- [Media and assets](#media-and-assets)
+- [Audio and voices](#audio-and-voices)
 
 ## Command overview
 
@@ -20,93 +27,90 @@ Output defaults to the existing JSON `ok` envelope. Use the global `--format tab
 
 Replace `TASK_ID`, `VOICE_ID`, and pagination tokens below with values returned by the API. Numeric element ID `42`, creation ID `123`, and label IDs `1` and `2` are also examples; use real IDs you can access. Task IDs and creation IDs are separate resources.
 
----
+## Models and task types
 
-### Upload
+Use `--model` or `--model-version` with a CLI alias, a CLI ID or a quoted model name. The task type determines whether shared IDs such as `3.0` and `3.1` refer to video or image models. Aliases do not change pricing, membership or compatibility.
 
-Upload a local image and get a reusable `ssupload:?id=xxx` URI:
+| Task type | Input |
+| --- | --- |
+| `text2video` | Text prompt only |
+| `img2video` | One starting image |
+| `headtailimg2video` | First and last images |
+| `character2video` | References; supported media vary by model |
+| `text2image` | Text prompt only |
+| `reference2image` (alias `img2image`) | Image references or supported materials |
 
-```bash
-vidu-cli upload ./photo.jpg
-```
+### Video models
 
----
+**T** = `text2video` · **I** = `img2video` · **F** = `headtailimg2video` · **R** = `character2video`. **†** = [limited account preset](#account-model-presets).
 
-### Task
-
-See [model names and aliases](../README.md#model-names-and-aliases) for the full list.
-
-#### Vidu website model picker
-
-Checked the five linked creation pages while signed out on **22 December 2026**. “Yes” means the label appeared in the website dropdown for that task. It does not confirm account access, a CLI ID, or support for the same task type in the CLI. This is a snapshot; Vidu can change the picker.
-
-**Video (16 models plus Smart model)**
-
-| Website model | [`character2video`](https://www.vidu.com/create/character2video) | [`img2video`](https://www.vidu.com/create/img2video) | [`text2video`](https://www.vidu.com/create/text2video) |
+| CLI tasks | Model name | CLI aliases | CLI ID |
 | --- | --- | --- | --- |
-| Smart model | Yes | Yes | Yes |
-| Vidu Q4 Preview | Yes | Yes | Yes |
-| Vidu Q3 | Yes | Yes | Yes |
-| HappyWan | Yes | Yes | Yes |
-| Seedance 2.6 | Yes | Yes | Yes |
-| Seedance 2.6 Flash | Yes | Yes | Yes |
-| Seedance 2.5 | Yes | — | — |
-| PixVerse V7 | Yes | Yes | Yes |
-| Kling 4.0 | Yes | Yes | Yes |
-| MAGI-2 | Yes | — | — |
-| Seedance 2.0 | Yes | — | — |
-| Wan 3.0 | Yes | — | — |
-| Vidu Q2 Pro | Yes | — | — |
-| Vidu Q2 | Yes | Yes | Yes |
-| Vidu Q1 | Yes | Yes | Yes |
-| Vidu 2.0 | Yes | Yes | — |
-| Kling 4.5 | — | Yes | Yes |
+| T, I, F, R | Seedance 2 | `seedance-2`, `sd-2` | `3.2_a` |
+| T, R | Seedance 2.5 | `seedance-2.5`, `sd-2.5` | `viduq3.1-drama-std` |
+| T, I, F, R | Wan 3 | `wan-3.0`, `wan-3` | `viduq2-drama-std` |
+| T, I, F, R | Vidu Q1 | `vidu-q1`, `q1` | `3.0` |
+| T, I, F, R | Vidu Q2 | `vidu-q2`, `q2` | `3.1` |
+| R | Vidu Q2 Pro | `vidu-q2-pro`, `q2-pro` | `3.1_pro` |
+| T, I, F, R | Vidu Q3 | `vidu-q3`, `q3` | `3.2` |
+| I, R | Vidu Q4 | `vidu-q4`, `q4` | `3.4` |
+| R | HappyWan | `happywan`, `hw` | `happywan` |
+| R† | PixVerse V7 | `pixverse-v7`, `pixverse` | `pixverse-v7` |
+| R† | Kling 4.0 | `kling-4.0`, `kling-4` | `kling-4.0` |
+| R† | MAGI-2 | `magi-2` | `magi-2` |
+| R† | Seedance 2.6 | `seedance-2.6`, `sd-2.6` | `viduq4.1-drama-std` |
+| T, I, R† | Seedance 2.6 Flash | `seedance-2.6-flash`, `sd-2.6-flash` | `viduq4.1-drama-fast` |
+| T, I† | Kling 4.5 | `kling-4.5` | `kling-4.5` |
+| I, R† | Vidu 2.0 | `vidu-2.0` | `2.0` |
 
-**Image (10 models)**
+### Image models
 
-| Website model | [`reference2image`](https://www.vidu.com/create/reference2image) | [`text2image`](https://www.vidu.com/create/text2image) |
+**T** = `text2image` · **R** = `reference2image`. **†** = [limited account preset](#account-model-presets).
+
+| CLI tasks | Model name | CLI aliases | CLI ID |
+| --- | --- | --- | --- |
+| T, R† | Nano Banana 2 Lite | `nano-banana-2-lite`, `nb-2-lite` | `3.2_lite_m` |
+| R | Vidu Q1 Image | `vidu-img-q1`, `img-q1` | `3.0` |
+| T, R | Vidu Q2 Image | `vidu-img-q2`, `img-q2` | `3.1` |
+| T, R | Nano Banana 2 | `nano-banana-2`, `nb-2`, `vidu-image-q3-fast`, `img-q3-fast` | `3.2_fast_m` |
+| T, R | Nano Banana Pro | `nano-banana-pro`, `nb-pro`, `vidu-image-q3-pro`, `img-q3-pro` | `3.2_pro_m` |
+| R† | Nano Banana 2.1 | `nano-banana-2.1`, `nb-2.1` | `3.2_fast_m_2_1` |
+| T, R | GPT Image 2 | `gpt-2`, `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
+| T, R | GPT Image 2.5 Fast | `gpt-2.5-fast`, `gpt-image-2.5-fast`, `img-gpt-2.5-fast` | `3.2_image_2_5_fast` |
+| T, R | GPT Image 2.5 Pro | `gpt-2.5-pro`, `gpt-image-2.5-pro`, `img-gpt-2.5-pro` | `3.2_image_2_5_pro` |
+| T, R | GPT Image 2.6 Fast | `gpt-2.6-fast`, `gpt-image-2.6-fast`, `img-gpt-2.6-fast` | `3.2_image_2_6_fast` |
+| T, R | GPT Image 2.6 Pro | `gpt-2.6-pro`, `gpt-image-2.6-pro`, `img-gpt-2.6-pro` | `3.2_image_2_6_pro` |
+
+`Smart model` is automatic selection, not a CLI model. This catalogue lists CLI support, not all combinations shown by the website.
+
+### Account-model presets
+
+† The catalogue marks models with a limited CLI preset. Use one sample, `h265` and `--schedule-mode normal` for a new submit or quote. Leave transition and motion at their defaults. For submission, use one text prompt and one image for reference or image-to-video tasks; text-only tasks take no reference. Reruns must already use normal scheduling. The service determines account access and pricing.
+
+| Alias | CLI preset | Generated audio |
 | --- | --- | --- |
-| GPT Image 2.6 Fast | Yes | Yes |
-| GPT Image 2.6 Pro | Yes | Yes |
-| GPT Image 2.5 Fast | Yes | Yes |
-| GPT Image 2.5 Pro | Yes | Yes |
-| GPT Image 2 | Yes | Yes |
-| Nano Banana 2 Lite | Yes | Yes |
-| Nano Banana Pro | Yes | Yes |
-| Nano Banana 2.1 | Yes | Yes |
-| Vidu Q2 | Yes | Yes |
-| Vidu Q1 | Yes | — |
+| `nb-2.1` | 1080p · 9:16 | — |
+| `nb-2-lite` | 1080p · 16:9 | — |
+| `pixverse-v7` | 5s · 480p · 16:9 | `--with-audio=true` |
+| `kling-4` | 5s · 720p · 16:9 | Off |
+| `kling-4.5` | 5s · 1080p · 16:9 | Off |
+| `magi-2` | 5s · 1080p · 16:9, or 10s · 1080p · 9:16 | Off |
+| `sd-2.6` | 30s · 720p · 16:9 | `--with-audio=true` |
+| `sd-2.6-flash` | 5s · 720p · 16:9 | `--with-audio=true` |
+| `vidu-2.0` | 4s · 720p · 16:9 | Off |
 
-`Smart model` is Vidu’s automatic model selector, not a single model. The site shows **Kling 4.5** for image-to-video and text-to-video, and **Seedance 2.6 Flash** for all three video task types. This check did not establish the Vidu CLI IDs for either model, for `Vidu 2.0` video, or for `Vidu Q1` reference-to-image; none is added to the CLI by this table. The site also lists **Nano Banana 2.1** for text-to-image, but the verified CLI preset below covers reference-to-image only.
+The presets are narrower than the website’s options. Check the exact model and settings with `task cost` before submitting; quotes do not create a job.
 
-#### Limited Vidu account presets
+## Generation settings and examples
 
-These presets cover combinations seen in successful Vidu account tasks. They are not claims about the models’ full capabilities. Access and pricing are set by Vidu. `task cost` is read-only; `submit` and `rerun` can spend credits.
-
-Each preset uses normal credits (`--schedule-mode normal` for a new submit or quote), one sample, the default `h265` codec and one image plus one text prompt when submitting or rerunning. Leave transition and motion settings at their defaults. For reruns, the source must already use normal scheduling; the CLI does not switch an off-peak task to paid credits.
-
-| Model alias | Task type | Duration / resolution / ratio | Output audio |
-| --- | --- | --- | --- |
-| `nb-2.1` | `reference2image` | 1080p / 9:16 | Not applicable |
-| `pixverse-v7` | `character2video` | 5s / 480p / 16:9 | `--with-audio=true` |
-| `kling-4` | `character2video` | 5s / 720p / 16:9 | Off |
-| `magi-2` | `character2video` | 5s / 1080p / 16:9, or 10s / 1080p / 9:16 | Off |
-| `sd-2.6` | `character2video` | 30s / 720p / 16:9 | `--with-audio=true` |
-
-```bash
-# Quote one Nano Banana 2.1 image without submitting a job.
-vidu-cli task cost --type reference2image --model nb-2.1 \
-  --resolution 1080p --aspect-ratio 9:16 --schedule-mode normal
-```
-
-#### Submit a task
+### Submit and quote
 
 ```bash
 vidu-cli task submit --type <TYPE> --prompt <PROMPT> \
   --model-version <VERSION> [--duration <DURATION>] [--resolution <RESOLUTION>] [OPTIONS]
 ```
 
-**Common options:**
+#### Generation options
 
 | Option | Default | Description |
 |--------|---------|-------------|
@@ -137,27 +141,25 @@ Output codec selection does not depend on local `ffprobe` availability: submit/c
 
 `--with-audio` controls generated output audio; `--audio` supplies a reference file and does not enable output audio by itself. Use the same audio choice for `task cost` and `task submit`. Omit the switch to keep current behavior; `task rerun` preserves the historical choice unless overridden. `task rerun --with-audio=false` also disables historical lip-sync settings. Audio support and quotes are determined by the model and backend.
 
-**Task types and constraints:**
+### Video duration and resolution
 
-The table lists combinations supported by the current CLI. The IDs in this table are the values sent to the backend. Membership, trials, off-peak quota, and deployment configuration remain subject to server validation.
+| Model | Output duration | Resolution |
+| --- | --- | --- |
+| Vidu Q1 | 5s | 1080p |
+| Vidu Q2 | 2–8s | 1080p |
+| Vidu Q2 Pro | Automatic (`-1`) or 2–8s | 1080p |
+| Vidu Q3 | 1–16s; `pro_ad` on `character2video`: 3–16s | 1080p |
+| Vidu Q4 | Image-to-video: 3–16s; reference-to-video: 1–16s | 540p, 720p, 1080p, 2k, 4k |
+| Seedance 2 | Automatic (`-1`) or 4–15s | 480p, 720p, 1080p |
+| Seedance 2.5 | 4–30s; default 5s | 480p, 720p (default), 1080p |
+| Wan 3 | 2–30s; default 5s; input video plus output ≤30s | 480p, 720p (default), 1080p |
+| HappyWan | 2–45s; default 5s | 480p, 720p (default), 1080p |
 
-| Type | Models | Duration | Resolution | Aspect Ratio | Member features |
-|------|--------|----------|------------|--------------|-----------------|
-| `text2video` | 3.0, 3.1, 3.2, 3.2_a | 3.0→5s, 3.1→2-8s, 3.2→1-16s, 3.2_a→-1/4-15s | 1080p; SD: 480p/720p/1080p | Positive w:h; SD uses its own set | Seedance 2.0; membership above 5s for 3.1, above 10s for Q3 |
-| `text2video` (Q3.1 Drama) | `viduq3.1-drama-std` | 4-30s (default 5) | 480p, 720p (default), 1080p | 16:9 (default), 9:16, 1:1, 4:3, 3:4 | Seedance 2.5 |
-| `img2video` | 3.0, 3.1, 3.2, 3.2_a | 3.0→5s, 3.1→2-8s, 3.2→1-16s, 3.2_a→-1/4-15s | 1080p; SD: 480p/720p/1080p | — | Seedance 2.0; membership above 5s for 3.1, above 10s for Q3 |
-| `img2video` (Q4) | 3.4 | 3-16s | 540p, 720p, 1080p, 2k, 4k | Inferred from image | Membership required above 10s and for 2k/4k |
-| `headtailimg2video` | 3.0, 3.1, 3.2, 3.2_a | 3.0→5s, 3.1→2-8s, 3.2→1-16s, 3.2_a→-1/4-15s | 1080p; SD: 480p/720p/1080p | — | Seedance 2.0; membership above 5s for 3.1, above 10s for Q3 |
-| `character2video` | 3.0, 3.1, 3.1_pro, 3.2, 3.2_a | 3.0→5s, 3.1→2-8s, 3.1_pro→-1/2-8s, 3.2→1-16s, 3.2_a→-1/4-15s | 1080p; SD: 480p/720p/1080p | Positive w:h; SD uses its own set | Seedance 2.0; membership above 5s for 3.1 / 3.1_pro, above 10s for Q3 |
-| `character2video` (Q4) | 3.4 | 1-16s | 540p, 720p, 1080p, 2k, 4k | Positive w:h | Membership required above 10s and for 2k/4k |
-| `character2video` (Q3.1 Drama) | `viduq3.1-drama-std` | 4-30s (default 5) | 480p, 720p (default), 1080p | 16:9 (default), 9:16, 1:1, 4:3, 3:4 | Seedance 2.5 |
-| `text2video`, `img2video`, `headtailimg2video`, `character2video` (Wan 3) | `viduq2-drama-std` | 2-30s without video; 2-30s with video and input + output ≤30 (default 5) | 480p, 720p (default), 1080p | 16:9 (default), 9:16, 1:1, 4:3, 3:4, 21:9, adaptive | Wan 3 |
-| `character2video` (HappyWan) | `happywan` | 2-45s (default 5) | 480p, 720p (default), 1080p | 16:9 (default), 9:16, 1:1, 4:3, 3:4, 21:9, adaptive | HappyWan |
-| `text2image` | 3.1, 3.2_fast_m, 3.2_pro_m, 3.2_image_2, 3.2_image_2_5_fast, 3.2_image_2_5_pro | 0 (image) | 1080p, 2k, 4k | Positive w:h/auto; 3.1 limited to 1:10–10:1 | 3.2_pro_m, 3.2_image_2, Image 2.5 Fast / Pro |
-| `reference2image` | 3.1, 3.2_fast_m, 3.2_pro_m, 3.2_image_2, 3.2_image_2_5_fast, 3.2_image_2_5_pro | 0 (image) | 1080p, 2k, 4k | Positive w:h/auto; 3.1 limited to 1:10–10:1 | 3.2_pro_m, 3.2_image_2, Image 2.5 Fast / Pro |
-| `text2image`, `reference2image` (Image 2.6) | `3.2_image_2_6_fast`, `3.2_image_2_6_pro` | 0 (image) | 1080p (default), 2k, 4k; GIF uses 1080p settings | Positive w:h/auto; GIF uses 1:1 | Image 2.6 Fast / Pro |
+See the [preset table](#account-model-presets) for the other models. Image tasks do not take a duration. The general CLI image resolutions are `1080p`, `2k` and `4k`; Vidu Q1 reference-to-image uses `1080p`. Limited presets and output formats can narrow these choices further.
 
-**Member features**: Seedance 2.0 (`3.2_a`), Seedance 2.5 (`viduq3.1-drama-std`, also labeled Q3.1 Drama below), Wan 3 (`viduq2-drama-std`), `3.2_pro_m`, `3.2_image_2`, and Image 2.5 (`3.2_image_2_5_fast` / `3.2_image_2_5_pro`) require active membership entitlements, subject to any applicable server-approved trial. These requirements also apply when `task rerun` creates a new task with these models. Credit billing does not establish model access eligibility. A “—” in the table means no membership requirement is documented here.
+### Membership and trials
+
+**Member features**: Seedance 2.0 (`3.2_a`), Seedance 2.5 (`viduq3.1-drama-std`), Wan 3 (`viduq2-drama-std`), `3.2_pro_m`, `3.2_image_2`, and Image 2.5 (`3.2_image_2_5_fast` / `3.2_image_2_5_pro`) require active membership entitlements, subject to any applicable server-approved trial. These requirements also apply when `task rerun` creates a new task with these models. Credit billing does not establish model access eligibility.
 
 **Image 2.5 Fast / Pro free trials**: Member features. Free trials are available only with remaining trial quota; active membership entitlements are required after trials are exhausted. Trial eligibility and remaining quota are determined by the server. Trial quotas are tracked separately for Fast / Pro and for text-to-image (`text2image`) / reference-to-image (`reference2image`).
 
@@ -208,7 +210,7 @@ vidu-cli task submit --type character2video --prompt "use the character and soun
 vidu-cli task cost --type text2video --model-version viduq2-drama-std
 ```
 
-**HappyWan reference-to-video**
+### HappyWan references
 
 HappyWan requires active membership and uses `normal` credits with 1–4 samples. It generates audio by default as part of the model output. Supply one text prompt and at least one image, video, or audio reference. The model accepts up to 50 images, 10 videos and 10 audios, with 71 prompt items including text and material references. The server checks existing uploads and expands image materials.
 
@@ -228,7 +230,7 @@ vidu-cli task submit --type character2video --model-version happywan \
   --image ./character.jpg --video ./reference.mp4 --duration 10 --wait
 ```
 
-**Image 2.6 output**
+### GPT Image 2.6 output
 
 Both Image 2.6 variants support `--output-format png|svg|gif` on `task submit`, `task cost`, and `task rerun`. PNG is the default. SVG supports one sample per task. For GIF, `--gif-preset` accepts `640x640_16` (16 frames) or `896x896_9` (9 frames, the default). The server uses square GIF settings regardless of the requested resolution or aspect ratio. Rerun keeps the source format and preset unless overridden.
 
@@ -244,7 +246,7 @@ vidu-cli task submit --type reference2image --model-version 3.2_image_2_6_pro \
   --output-format svg --wait --output ./artwork.svg
 ```
 
-**Examples:**
+### Generation examples
 
 ```bash
 # Text to video
@@ -256,7 +258,7 @@ vidu-cli task submit \
   --resolution 1080p \
   --aspect-ratio 16:9
 
-# Q3.1 Drama (duration, resolution, and aspect ratio use model defaults)
+# Seedance 2.5 (duration, resolution and aspect ratio use model defaults)
 vidu-cli task submit --type text2video --prompt "A quiet street at dawn" \
   --model-version viduq3.1-drama-std
 
@@ -293,7 +295,24 @@ vidu-cli task submit \
   --material "mychar:42:1"
 ```
 
-#### Get task result
+### Seedance and Wan reference inputs
+
+
+Use `3.2_a` for Seedance 2.0, `viduq3.1-drama-std` for Seedance 2.5, and `viduq2-drama-std` for Wan 3.0. Membership is checked by the server. Seedance 2.0 accepts up to 9 images / 3 videos / 3 audios; Seedance 2.5 accepts 30 / 10 / 10. Native output resolutions are 480p, 720p and 1080p. Seedance images must be smaller than 30 MiB, JPEG/PNG/WebP/BMP/TIFF/GIF, with sides 300–6000px and ratio 0.4–2.5. Videos are MP4/MOV, ≤200 MiB; audio is WAV/MP3, ≤15 MiB. Seedance 2.0 references round to 2–15 seconds each and ≤15 seconds per kind; Seedance 2.5 references round to 4–30 seconds each and ≤30 seconds per kind.
+
+All three models support image/text `--material name:id:version` references. The server classifies subjects and fills the remaining image budget in component order after direct images. Image subjects consume one slot, text subjects become prompt descriptions, and video subjects are unsupported. Seedance reference generation requires an image or video rather than audio alone; Wan retains audio-only reference support. Existing upload metadata and material component geometry are validated by the server.
+
+Wan output must be 2-30 seconds with or without video references. Input video duration plus output duration must not exceed 30 seconds. Wan PNG inputs must not have an alpha channel; original image sizes and dimensions are checked before compression.
+
+```bash
+vidu-cli task submit --type character2video --model-version viduq3.1-drama-std \
+  --prompt "A cinematic scene" --image ./reference.png --video ./reference.mp4 \
+  --material hero:123:1 --duration 30 --resolution 720p --wait
+```
+
+## Task history and results
+
+### Get task result
 
 ```bash
 vidu-cli task get <TASK_ID> [--details] [--output <DIR>]
@@ -309,7 +328,7 @@ vidu-cli task get "$TASK_ID" --output ./results
 
 If the task state is not `success`, the download is skipped and the response includes `download_skipped: "task not ready"`.
 
-#### History, details, and waiting
+### History, details, and waiting
 
 ```bash
 vidu-cli task list --state success --pagesz 20
@@ -329,7 +348,7 @@ vidu-cli task submit --type text2video --prompt "A quiet street at dawn" \
 
 Progress goes to stderr and the final result goes to stdout. A timeout or interruption stops local waiting without canceling the server task; failure or timeout exits nonzero. `task get` remains a single query.
 
-#### Manage tasks and reuse creations
+### Manage tasks and reuse creations
 
 ```bash
 vidu-cli task cancel "$TASK_ID"
@@ -345,99 +364,7 @@ Cancellation is allowed before `processing`, except for `clip_compose`. Deletion
 
 When `--model-version` actually changes, rerun keeps its existing migration behavior for variant settings: it preserves compatible selections, or selects `stable` for 3.0 image/first-last-frame video, selects `speed` where 3.1/3.2 requires `pro` or `speed`, or removes a transition the target generation model does not consume. This is a CLI model-migration default, not a backend prohibition. With no model change, explicit historical transitions are preserved for backend trial, entitlement and pricing checks. Historical `codec: unspecified` uses the backend's default codec when rerun. Incompatible scheduling falls back to the target model default (Q4/Drama: `normal`); the inherited vendor model is cleared for server selection. Historical style is preserved, with `general` used when switching to 3.0 without a style. Duration and resolution stay unchanged unless overridden, so adjust them when the target model requires different values.
 
-#### Video upscaling and credit estimates
-
-`task upscale` accepts an existing video creation or one video source. Exactly one of `--creation-id` and `--video` is required. `--resolution` is required and accepts `720p`, `1080p`, `2k`, or `4k`; source creations do not have to be 1080p.
-
-```bash
-# Existing creation: read duration automatically, wait, and download
-vidu-cli task upscale --creation-id 123 --resolution 2k --wait --output ./results
-
-# Local video: read duration and upload; returns task_id by default
-vidu-cli task upscale --video ./input.mp4 --resolution 4k
-
-# Remote source: specify the full source duration in positive integer seconds
-vidu-cli task upscale --video 'https://example.com/input.mp4' --duration 8 --resolution 2k
-vidu-cli task upscale --video 'ssupload:?id=123' --duration 8 --resolution 1080p
-
-# Estimate with the same source, resolution, and duration rules
-vidu-cli task upscale-cost --creation-id 123 --resolution 2k
-vidu-cli task upscale-cost --video ./input.mp4 --resolution 4k
-vidu-cli task upscale-cost --video 'ssupload:?id=123' --duration 8 --resolution 2k
-```
-
-Local files must be nonempty MP4/MOV/AVI videos, at most 500 MiB. Duration is read using the built-in MP4 parser, falling back to local `ffprobe`; an unreadable duration or missing video track is an error. Automatic durations round to integer seconds and must be in `1..2147483647`. `--duration` cannot override a creation or local file's duration. URL/ssupload inputs are not probed remotely: callers must supply the full source duration in that integer range. This value does not trim the video.
-
-`upscale-cost` only requests a quote: it does not upload local files or create tasks, and does not accept `--wait`, `--timeout`, or `--output`. It returns the existing `cost_credits`, `current_credits`, `can_submit`, and `original_cost_credits` fields. Prices come from the server; `can_submit` reflects the balance at quote time and does not guarantee that source validation will pass.
-
-Upscaling uses normal credit scheduling, with the provider selected by the server. Failed submissions are not automatically resubmitted. `--wait` defaults to 1800 seconds; a timeout leaves the task running and preserves its ID. Continue with `vidu-cli task wait "$TASK_ID" --timeout 1800 --output ./results`. Image upscaling remains available through the existing `upscale-image` command.
-
-#### Lip sync
-
-Drive mouth movement on an existing video using text or audio:
-
-```bash
-# Text mode
-vidu-cli task lip-sync --video ./clip.mp4 --text "Hello, world!" --voice-id English_Aussie_Bloke
-
-# Audio mode
-vidu-cli task lip-sync --video ./clip.mp4 --audio ./speech.mp3
-```
-
-Supported video: MP4/MOV/AVI ≤500MB. Supported audio: MP3/WAV/AAC/M4A ≤100MB.
-
-#### List available lip-sync voices
-
-```bash
-vidu-cli task lip-sync-voices
-```
-
-#### TTS (Text-to-Speech)
-
-Convert text to speech audio:
-
-```bash
-# Basic usage (single segment)
-vidu-cli task tts --prompt "Hello, this is a test." --voice-id English_Trustworth_Man
-
-# Multi-segment with per-segment emotion
-vidu-cli task tts \
-  --text "Hello everyone!" \
-  --text "This is exciting news." \
-  --voice-id English_Trustworth_Man \
-  --emotion happy \
-  --emotion surprised \
-  --subtitle-enable=false \
-  --speed 1.2 \
-  --volume 80 \
-  --language-boost "English"
-```
-
-`--prompt` (single segment) and `--text` (repeatable, multi-segment) are mutually exclusive. When using `--text`, each `--emotion` flag pairs with the corresponding `--text` segment by order.
-
-The CLI accepts at most 20 nonempty segments, each up to 2000 characters. Infer trims each segment and checks their concatenation: at most 2500 Han characters and 5000 total Unicode characters. Splitting text does not bypass these combined limits. `--subtitle-enable` defaults to true, and the server supports subtitles for a single segment only; multi-segment requests must set `--subtitle-enable=false`. Emotions must be `happy`, `sad`, `angry`, `fearful`, `disgusted`, `surprised`, `calm`, or `neutral`. The current CLI only checks emotion length; the enum and combined character counts are validated by the backend.
-
-**Parameters:**
-
-| Parameter | Required | Default | Range | Description |
-|-----------|----------|---------|-------|-------------|
-| `--prompt` | Yes* | - | 1-2000 chars | Single-segment text (*mutually exclusive with `--text`) |
-| `--text` | Yes* | - | 1–20 segments, 1–2000 chars each | Multi-segment text (*mutually exclusive with `--prompt`); also subject to the combined limits above |
-| `--voice-id` | Yes | - | See voice list | Voice ID for speech synthesis |
-| `--speed` | No | 1.0 | 0.5-2.0 | Speech speed multiplier |
-| `--volume` | No | 80 | 0-100 | Audio volume level |
-| `--emotion` | No | - | English enum above, repeatable | Paired by order with `--text`; cannot outnumber text segments |
-| `--subtitle-enable` | No | true | true / false | Subtitle JSON for a single segment; set false for multiple segments; alias `--subtitle-enabled` |
-| `--language-boost` | No | - | Chinese, English, auto, etc. | Enhance recognition of specific languages/dialects |
-| `--schedule-mode` | No | auto | claw_pass, nopeak, normal | Billing/queue mode. `nopeak` uses off-peak quota subject to server rules; `claw_pass` uses pass quota; `normal` uses credits. If omitted, an active claw pass is auto-detected; otherwise normal is used |
-
-#### List available TTS voices
-
-```bash
-vidu-cli task tts-voices
-```
-
----
+## Credits and scheduling
 
 ### Cost Estimation
 
@@ -473,6 +400,75 @@ vidu-cli quota records --page 0 --pagesz 20
 ```
 
 ---
+
+### Off-peak confirmation and batch acceleration
+
+For `--schedule-mode nopeak`, the CLI reads the authenticated account's shared preference. A new account is quoted the accelerated credit cost and receives `NopeakConfirmationRequired`; **no generation request is submitted**. Show the cost and low-speed notice to the user, ask them to choose, then repeat the generation command with `--nopeak-accelerated=true` or `--nopeak-accelerated=false` only after their confirmation. Do not interpret the recommended accelerated default as consent.
+
+An accelerated choice becomes the account default across machines and agents. Subsequent accelerated calls still display the current credit cost. Low-speed confirmation is limited to three successful submissions per account in total, including the initial choice; switching to acceleration does not reset the count. After three choices, unspecified calls use the saved mode with a low-speed reminder when applicable. Choices and counts are saved only after task creation succeeds; failed creation does not change them. An explicit choice overrides the saved default. `task rerun` uses the current account choice rather than copying an old task's acceleration setting. `task cost`, `task tts-cost`, and `task lip-sync-cost` are read-only; quoting never saves a choice or increases its count.
+
+`task compose` keeps its existing scheduling and cancellation behavior. Video composition does not support off-peak credit acceleration and does not use CLI mode confirmation, shared preferences, or upgrade gating.
+
+```sh
+# Quote a task without submitting it.
+vidu-cli task cost --type text2video --model q3 \
+  --duration 8 --resolution 1080p --schedule-mode nopeak
+
+# After the user confirms accelerated generation:
+vidu-cli task submit --type text2video --model-version 3.2 \
+  --prompt "A sunrise" --duration 8 --resolution 1080p --schedule-mode nopeak \
+  --nopeak-accelerated=true
+
+# After the user chooses low speed, use the same command with:
+# --nopeak-accelerated=false
+
+# Quote existing queued low-speed tasks; does not charge or accelerate.
+vidu-cli task accelerate 1001 1002
+# After displaying the per-task quote and total and obtaining confirmation:
+vidu-cli task accelerate 1001 1002 --confirm
+```
+
+Batch acceleration preserves per-task results. Only tasks eligible under the existing backend queue rules can accelerate. At least one successful acceleration also saves the account's accelerated default; an entirely failed batch does not change it. The execution request contains task IDs only; the backend checks eligibility and the current price again.
+
+The server applies the account rollout to CLI requests. Outside the rollout, only low-speed off-peak is available; explicit acceleration, acceleration quotes, and batch acceleration are rejected. Inside the rollout, an old CLI generation request missing `settings.nopeak_accelerated` receives `CliUpgradeRequired`. Ask the user to confirm updating through their original installation channel, update, then retry. App, Web, cloud MCP, normal generation, and pass mode keep their existing behavior.
+
+Insufficient credits never cause an automatic downgrade or resubmission. Ask the user to add credits or explicitly choose low speed. Write requests are not automatically retried. The existing backend controls the accelerated price, rounding, off-peak quota, queue priority, waiting configuration, cancellation and failure refunds; the CLI does not calculate or submit a debit amount.
+## Media and assets
+
+### Upload
+
+Upload a local image and get a reusable `ssupload:?id=xxx` URI:
+
+```bash
+vidu-cli upload ./photo.jpg
+```
+
+### Video upscaling
+
+`task upscale` accepts an existing video creation or one video source. Exactly one of `--creation-id` and `--video` is required. `--resolution` is required and accepts `720p`, `1080p`, `2k`, or `4k`; source creations do not have to be 1080p.
+
+```bash
+# Existing creation: read duration automatically, wait, and download
+vidu-cli task upscale --creation-id 123 --resolution 2k --wait --output ./results
+
+# Local video: read duration and upload; returns task_id by default
+vidu-cli task upscale --video ./input.mp4 --resolution 4k
+
+# Remote source: specify the full source duration in positive integer seconds
+vidu-cli task upscale --video 'https://example.com/input.mp4' --duration 8 --resolution 2k
+vidu-cli task upscale --video 'ssupload:?id=123' --duration 8 --resolution 1080p
+
+# Estimate with the same source, resolution, and duration rules
+vidu-cli task upscale-cost --creation-id 123 --resolution 2k
+vidu-cli task upscale-cost --video ./input.mp4 --resolution 4k
+vidu-cli task upscale-cost --video 'ssupload:?id=123' --duration 8 --resolution 2k
+```
+
+Local files must be nonempty MP4/MOV/AVI videos, at most 500 MiB. Duration is read using the built-in MP4 parser, falling back to local `ffprobe`; an unreadable duration or missing video track is an error. Automatic durations round to integer seconds and must be in `1..2147483647`. `--duration` cannot override a creation or local file's duration. URL/ssupload inputs are not probed remotely: callers must supply the full source duration in that integer range. This value does not trim the video.
+
+`upscale-cost` only requests a quote: it does not upload local files or create tasks, and does not accept `--wait`, `--timeout`, or `--output`. It returns the existing `cost_credits`, `current_credits`, `can_submit`, and `original_cost_credits` fields. Prices come from the server; `can_submit` reflects the balance at quote time and does not guarantee that source validation will pass.
+
+Upscaling uses normal credit scheduling, with the provider selected by the server. Failed submissions are not automatically resubmitted. `--wait` defaults to 1800 seconds; a timeout leaves the task running and preserves its ID. Continue with `vidu-cli task wait "$TASK_ID" --timeout 1800 --output ./results`. Image upscaling remains available through the existing `upscale-image` command.
 
 ### Element
 
@@ -548,6 +544,75 @@ vidu-cli creation unfavorite 123
 
 Lists use numeric pages (offset pagination) and return `total`. Favorites include creations you can access, including other creators' work. Use creation IDs returned by `task get --details` or creation lists.
 
+## Audio and voices
+
+### Lip sync
+
+Drive mouth movement on an existing video using text or audio:
+
+```bash
+# Text mode
+vidu-cli task lip-sync --video ./clip.mp4 --text "Hello, world!" --voice-id English_Aussie_Bloke
+
+# Audio mode
+vidu-cli task lip-sync --video ./clip.mp4 --audio ./speech.mp3
+```
+
+Supported video: MP4/MOV/AVI ≤500MB. Supported audio: MP3/WAV/AAC/M4A ≤100MB.
+
+#### List available lip-sync voices
+
+```bash
+vidu-cli task lip-sync-voices
+```
+
+### Text-to-speech
+
+Convert text to speech audio:
+
+```bash
+# Basic usage (single segment)
+vidu-cli task tts --prompt "Hello, this is a test." --voice-id English_Trustworth_Man
+
+# Multi-segment with per-segment emotion
+vidu-cli task tts \
+  --text "Hello everyone!" \
+  --text "This is exciting news." \
+  --voice-id English_Trustworth_Man \
+  --emotion happy \
+  --emotion surprised \
+  --subtitle-enable=false \
+  --speed 1.2 \
+  --volume 80 \
+  --language-boost "English"
+```
+
+`--prompt` (single segment) and `--text` (repeatable, multi-segment) are mutually exclusive. When using `--text`, each `--emotion` flag pairs with the corresponding `--text` segment by order.
+
+The CLI accepts at most 20 nonempty segments, each up to 2000 characters. Infer trims each segment and checks their concatenation: at most 2500 Han characters and 5000 total Unicode characters. Splitting text does not bypass these combined limits. `--subtitle-enable` defaults to true, and the server supports subtitles for a single segment only; multi-segment requests must set `--subtitle-enable=false`. Emotions must be `happy`, `sad`, `angry`, `fearful`, `disgusted`, `surprised`, `calm`, or `neutral`. The current CLI only checks emotion length; the enum and combined character counts are validated by the backend.
+
+**Parameters:**
+
+| Parameter | Required | Default | Range | Description |
+|-----------|----------|---------|-------|-------------|
+| `--prompt` | Yes* | - | 1-2000 chars | Single-segment text (*mutually exclusive with `--text`) |
+| `--text` | Yes* | - | 1–20 segments, 1–2000 chars each | Multi-segment text (*mutually exclusive with `--prompt`); also subject to the combined limits above |
+| `--voice-id` | Yes | - | See voice list | Voice ID for speech synthesis |
+| `--speed` | No | 1.0 | 0.5-2.0 | Speech speed multiplier |
+| `--volume` | No | 80 | 0-100 | Audio volume level |
+| `--emotion` | No | - | English enum above, repeatable | Paired by order with `--text`; cannot outnumber text segments |
+| `--subtitle-enable` | No | true | true / false | Subtitle JSON for a single segment; set false for multiple segments; alias `--subtitle-enabled` |
+| `--language-boost` | No | - | Chinese, English, auto, etc. | Enhance recognition of specific languages/dialects |
+| `--schedule-mode` | No | auto | claw_pass, nopeak, normal | Billing/queue mode. `nopeak` uses off-peak quota subject to server rules; `claw_pass` uses pass quota; `normal` uses credits. If omitted, an active claw pass is auto-detected; otherwise normal is used |
+
+#### List available TTS voices
+
+```bash
+vidu-cli task tts-voices
+```
+
+---
+
 ### Personal cloned voices
 
 ```bash
@@ -562,51 +627,3 @@ vidu-cli task tts --prompt "Hello" --voice-id "$VOICE_ID" --wait
 Set `VOICE_ID` to the personal `voice_...` ID returned by create/list. Supply a local recording of 10–300 seconds, at most 20 MiB. Upload completion performs synchronous moderation; only approved audio is submitted for cloning using its `ssupload` URI. Cloning is paid by default. `--use-trial` explicitly requests a trial and never automatically falls back to a paid submission.
 
 Without `--wait`, create returns the ID after upload moderation and clone submission. With it, create also waits for cloning. `--timeout` requires `--wait`, applies only to clone waiting, and defaults to 1800 seconds. `voice wait` uses SSE and has no polling interval; timeout or interruption leaves server cloning running. Lists use `--page-token` cursors. Create does not accept a description; change it afterward with update. There is no voice delete command. Existing `task tts-voices` and `task lip-sync-voices` continue to list official static voices.
-
-### Seedance and Wan reference inputs
-
-
-Use `3.2_a` for Seedance 2.0, `viduq3.1-drama-std` for Seedance 2.5, and `viduq2-drama-std` for Wan 3.0. Membership is checked by the server. Seedance 2.0 accepts up to 9 images / 3 videos / 3 audios; Seedance 2.5 accepts 30 / 10 / 10. Native output resolutions are 480p, 720p and 1080p. Seedance images must be smaller than 30 MiB, JPEG/PNG/WebP/BMP/TIFF/GIF, with sides 300–6000px and ratio 0.4–2.5. Videos are MP4/MOV, ≤200 MiB; audio is WAV/MP3, ≤15 MiB. Seedance 2.0 references round to 2–15 seconds each and ≤15 seconds per kind; Seedance 2.5 references round to 4–30 seconds each and ≤30 seconds per kind.
-
-All three models support image/text `--material name:id:version` references. The server classifies subjects and fills the remaining image budget in component order after direct images. Image subjects consume one slot, text subjects become prompt descriptions, and video subjects are unsupported. Seedance reference generation requires an image or video rather than audio alone; Wan retains audio-only reference support. Existing upload metadata and material component geometry are validated by the server.
-
-Wan output must be 2-30 seconds with or without video references. Input video duration plus output duration must not exceed 30 seconds. Wan PNG inputs must not have an alpha channel; original image sizes and dimensions are checked before compression.
-
-```bash
-vidu-cli task submit --type character2video --model-version viduq3.1-drama-std \
-  --prompt "A cinematic scene" --image ./reference.png --video ./reference.mp4 \
-  --material hero:123:1 --duration 30 --resolution 720p --wait
-```
-
-### Off-peak confirmation and batch acceleration
-
-For `--schedule-mode nopeak`, the CLI reads the authenticated account's shared preference. A new account is quoted the accelerated credit cost and receives `NopeakConfirmationRequired`; **no generation request is submitted**. Show the cost and low-speed notice to the user, ask them to choose, then repeat the generation command with `--nopeak-accelerated=true` or `--nopeak-accelerated=false` only after their confirmation. Do not interpret the recommended accelerated default as consent.
-
-An accelerated choice becomes the account default across machines and agents. Subsequent accelerated calls still display the current credit cost. Low-speed confirmation is limited to three successful submissions per account in total, including the initial choice; switching to acceleration does not reset the count. After three choices, unspecified calls use the saved mode with a low-speed reminder when applicable. Choices and counts are saved only after task creation succeeds; failed creation does not change them. An explicit choice overrides the saved default. `task rerun` uses the current account choice rather than copying an old task's acceleration setting. `task cost`, `task tts-cost`, and `task lip-sync-cost` are read-only; quoting never saves a choice or increases its count.
-
-`task compose` keeps its existing scheduling and cancellation behavior. Video composition does not support off-peak credit acceleration and does not use CLI mode confirmation, shared preferences, or upgrade gating.
-
-```sh
-# Quote a task without submitting it.
-vidu-cli task cost --type text2video --model q3 \
-  --duration 8 --resolution 1080p --schedule-mode nopeak
-
-# After the user confirms accelerated generation:
-vidu-cli task submit --type text2video --model-version 3.2 \
-  --prompt "A sunrise" --duration 8 --resolution 1080p --schedule-mode nopeak \
-  --nopeak-accelerated=true
-
-# After the user chooses low speed, use the same command with:
-# --nopeak-accelerated=false
-
-# Quote existing queued low-speed tasks; does not charge or accelerate.
-vidu-cli task accelerate 1001 1002
-# After displaying the per-task quote and total and obtaining confirmation:
-vidu-cli task accelerate 1001 1002 --confirm
-```
-
-Batch acceleration preserves per-task results. Only tasks eligible under the existing backend queue rules can accelerate. At least one successful acceleration also saves the account's accelerated default; an entirely failed batch does not change it. The execution request contains task IDs only; the backend checks eligibility and the current price again.
-
-The server applies the account rollout to CLI requests. Outside the rollout, only low-speed off-peak is available; explicit acceleration, acceleration quotes, and batch acceleration are rejected. Inside the rollout, an old CLI generation request missing `settings.nopeak_accelerated` receives `CliUpgradeRequired`. Ask the user to confirm updating through their original installation channel, update, then retry. App, Web, cloud MCP, normal generation, and pass mode keep their existing behavior.
-
-Insufficient credits never cause an automatic downgrade or resubmission. Ask the user to add credits or explicitly choose low speed. Write requests are not automatically retried. The existing backend controls the accelerated price, rounding, off-peak quota, queue priority, waiting configuration, cancellation and failure refunds; the CLI does not calculate or submit a debit amount.

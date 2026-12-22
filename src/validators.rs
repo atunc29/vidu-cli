@@ -120,6 +120,10 @@ pub const MODEL_VERSIONS: &[&str] = &[
     account_models::KLING_4,
     account_models::MAGI_2,
     account_models::Q4_1_DRAMA,
+    account_models::SEEDANCE_26_FLASH,
+    account_models::KLING_45,
+    account_models::VIDU_20,
+    account_models::NANO_BANANA_LITE,
 ];
 
 pub const RESOLUTIONS: &[&str] = &["480p", "540p", "720p", "1080p", "2k", "4k"];
@@ -342,6 +346,20 @@ fn sorted_join(s: &HashSet<String>) -> String {
     v.join(", ")
 }
 
+pub fn supports_generation_task(model: &str, task_type: &str) -> bool {
+    if let Some(entry) = account_models::get(model) {
+        return entry.task_types.contains(&task_type);
+    }
+    match (model, task_type) {
+        (WAN_MODEL_VERSION, _) => WAN_TASK_TYPES.contains(&task_type),
+        (HAPPYWAN_MODEL_VERSION, _) => task_type == "character2video",
+        ("3.0", "reference2image") => true,
+        _ => model_support()
+            .get(task_type)
+            .is_some_and(|models| models.contains(model)),
+    }
+}
+
 /// Validate model settings without depending on prompts or uploaded media.
 /// Submit, cost and rerun share this check; account entitlements stay server-side.
 pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String {
@@ -364,20 +382,7 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
         );
     }
     let account_model = account_models::get(model);
-    let supports_type = match model {
-        _ if account_model
-            .as_ref()
-            .is_some_and(|entry| entry.task_type == task_type) =>
-        {
-            true
-        }
-        WAN_MODEL_VERSION => WAN_TASK_TYPES.contains(&task_type),
-        HAPPYWAN_MODEL_VERSION => task_type == "character2video",
-        _ => model_support()
-            .get(task_type)
-            .is_some_and(|models| models.contains(model)),
-    };
-    if !supports_type {
+    if !supports_generation_task(model, task_type) {
         return format!("model_version {} does not support {}", model, task_type);
     }
     let sample_count = match settings.get("sample_count") {
@@ -500,7 +505,9 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
             );
         }
     }
-    let valid_resolutions = if model == DRAMA_MODEL_VERSION {
+    let valid_resolutions = if model == "3.0" && task_type == "reference2image" {
+        set(&["1080p"])
+    } else if model == DRAMA_MODEL_VERSION {
         set(&["480p", "720p", "1080p"])
     } else if model == "3.4" {
         set(Q4_RESOLUTIONS)
@@ -705,10 +712,9 @@ pub fn validate_task_body(body: &Value) -> String {
         return format!("{} requires exactly one text prompt", model);
     }
     if let Some(entry) = account_models::get(model) {
-        if texts != 1 || images != 1 || videos + audios + materials != 0 {
-            return format!(
-                "{model} currently requires one text prompt and one image reference only"
-            );
+        let required_images = usize::from(!matches!(task_type, "text2video" | "text2image"));
+        if texts != 1 || images != required_images || videos + audios + materials != 0 {
+            return format!("{model} requires one text prompt, {required_images} image reference(s), and no other references");
         }
         if input["lip_sync"] == true || settings["lip_sync"] == true {
             return format!("{model} does not have a verified CLI lip-sync preset");
