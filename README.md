@@ -75,9 +75,9 @@ vidu-cli upload ./photo.jpg
 
 | Media | Model name | Aliases | API ID |
 | --- | --- | --- | --- |
-| Video | Seedance 2 | `seedance-2`, `sd-2` | `3.2_a` |
+| Video | Seedance 2 | `seedance-2`, `sd-2`, `Seedance 2.0` | `3.2_a` |
 | Video | Seedance 2.5 | `seedance-2.5`, `sd-2.5` | `viduq3.1-drama-std` |
-| Video | Wan 3 | `wan-3.0`, `wan-3` | `viduq2-drama-std` |
+| Video | Wan 3 | `wan-3.0`, `wan-3`, `Wan 3.0` | `viduq2-drama-std` |
 | Video | Vidu Q1 | `vidu-q1`, `q1` | `3.0` |
 | Video | Vidu Q2 | `vidu-q2`, `q2` | `3.1` |
 | Video | Vidu Q2 Pro | `vidu-q2-pro`, `q2-pro`, `q2-p` | `3.1_pro` |

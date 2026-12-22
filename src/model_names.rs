@@ -34,9 +34,9 @@ macro_rules! model_names {
 }
 
 model_names! {
-    Video "3.2_a" => "Seedance 2": "seedance-2", "sd-2";
+    Video "3.2_a" => "Seedance 2": "seedance-2", "sd-2", "Seedance 2.0";
     Video "viduq3.1-drama-std" => "Seedance 2.5": "seedance-2.5", "sd-2.5";
-    Video "viduq2-drama-std" => "Wan 3": "wan-3.0", "wan-3";
+    Video "viduq2-drama-std" => "Wan 3": "wan-3.0", "wan-3", "Wan 3.0";
     Video "3.0" => "Vidu Q1": "vidu-q1", "q1";
     Video "3.1" => "Vidu Q2": "vidu-q2", "q2";
     Video "3.1_pro" => "Vidu Q2 Pro": "vidu-q2-pro", "q2-pro", "q2-p";
@@ -88,19 +88,16 @@ pub fn parser() -> impl TypedValueParser<Value = ModelSelection> {
         .iter()
         .copied()
         .map(PossibleValue::new);
-    let names = NAMES.iter().flat_map(|model| {
-        let aliases = model
+    let names = NAMES.iter().map(|model| {
+        let mut aliases = model
             .aliases
             .iter()
             .copied()
-            .filter(|alias| !validators::MODEL_VERSIONS.contains(alias))
-            .map(PossibleValue::new);
-        let display_name = (!model
-            .aliases
-            .iter()
-            .any(|alias| alias.eq_ignore_ascii_case(model.name)))
-        .then(|| PossibleValue::new(model.name).hide(true));
-        aliases.chain(display_name)
+            .filter(|alias| !validators::MODEL_VERSIONS.contains(alias));
+        let preferred = aliases.next().unwrap_or(model.name);
+        PossibleValue::new(preferred)
+            .alias(model.name)
+            .aliases(aliases)
     });
     PossibleValuesParser::new(legacy_ids.chain(names)).map(ModelSelection)
 }
@@ -144,6 +141,29 @@ mod tests {
                         assert!(selected.id_for(wrong_task).is_err(), "{name}");
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn readmes_list_each_model_and_alias_with_its_backend_id() {
+        for readme in [
+            include_str!("../README.md"),
+            include_str!("../README.zh.md"),
+        ] {
+            for model in NAMES {
+                let aliases = model
+                    .aliases
+                    .iter()
+                    .map(|alias| format!("`{alias}`"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let row = format!("| {} | {} | `{}` |", model.name, aliases, model.id);
+                assert_eq!(
+                    readme.lines().filter(|line| line.ends_with(&row)).count(),
+                    1,
+                    "{row}"
+                );
             }
         }
     }
