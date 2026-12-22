@@ -52,13 +52,13 @@ Without `--wait`, `submit` returns a task ID for later use with `vidu-cli task g
 | Video | Wan 3 | `wan-3.0`, `wan-3`, `Wan 3.0` | `viduq2-drama-std` |
 | Video | Vidu Q1 | `vidu-q1`, `q1` | `3.0` |
 | Video | Vidu Q2 | `vidu-q2`, `q2` | `3.1` |
-| Video | Vidu Q2 Pro | `vidu-q2-pro`, `q2-pro`, `q2-p` | `3.1_pro` |
+| Video | Vidu Q2 Pro | `vidu-q2-pro`, `q2-pro` | `3.1_pro` |
 | Video | Vidu Q3 | `vidu-q3`, `q3` | `3.2` |
 | Video | Vidu Q4 | `vidu-q4`, `q4` | `3.4` |
 | Video | HappyWan | `happywan`, `hw` | `happywan` |
 | Image | Vidu Q2 Image | `vidu-img-q2`, `img-q2` | `3.1` |
-| Image | Vidu Q3 Fast | `vidu-image-q3-fast`, `img-q3-fast`, `img-q3-f` | `3.2_fast_m` |
-| Image | Vidu Q3 Pro | `vidu-image-q3-pro`, `img-q3-pro`, `img-q3-p` | `3.2_pro_m` |
+| Image | Vidu Q3 Fast | `vidu-image-q3-fast`, `img-q3-fast` | `3.2_fast_m` |
+| Image | Vidu Q3 Pro | `vidu-image-q3-pro`, `img-q3-pro` | `3.2_pro_m` |
 | Image | GPT Image 2 | `gpt-2`, `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
 | Image | GPT Image 2.5 Fast | `gpt-2.5-fast`, `gpt-image-2.5-fast`, `img-gpt-2.5-fast` | `3.2_image_2_5_fast` |
 | Image | GPT Image 2.5 Pro | `gpt-2.5-pro`, `gpt-image-2.5-pro`, `img-gpt-2.5-pro` | `3.2_image_2_5_pro` |

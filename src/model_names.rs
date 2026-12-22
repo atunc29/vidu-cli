@@ -39,13 +39,13 @@ model_names! {
     Video "viduq2-drama-std" => "Wan 3": "wan-3.0", "wan-3", "Wan 3.0";
     Video "3.0" => "Vidu Q1": "vidu-q1", "q1";
     Video "3.1" => "Vidu Q2": "vidu-q2", "q2";
-    Video "3.1_pro" => "Vidu Q2 Pro": "vidu-q2-pro", "q2-pro", "q2-p";
+    Video "3.1_pro" => "Vidu Q2 Pro": "vidu-q2-pro", "q2-pro";
     Video "3.2" => "Vidu Q3": "vidu-q3", "q3";
     Video "3.4" => "Vidu Q4": "vidu-q4", "q4";
     Video "happywan" => "HappyWan": "happywan", "hw";
     Image "3.1" => "Vidu Q2 Image": "vidu-img-q2", "img-q2";
-    Image "3.2_fast_m" => "Vidu Q3 Fast": "vidu-image-q3-fast", "img-q3-fast", "img-q3-f";
-    Image "3.2_pro_m" => "Vidu Q3 Pro": "vidu-image-q3-pro", "img-q3-pro", "img-q3-p";
+    Image "3.2_fast_m" => "Vidu Q3 Fast": "vidu-image-q3-fast", "img-q3-fast";
+    Image "3.2_pro_m" => "Vidu Q3 Pro": "vidu-image-q3-pro", "img-q3-pro";
     Image "3.2_image_2" => "GPT Image 2": "gpt-2", "gpt-image-2", "img-gpt-2";
     Image "3.2_image_2_5_fast" => "GPT Image 2.5 Fast": "gpt-2.5-fast", "gpt-image-2.5-fast", "img-gpt-2.5-fast";
     Image "3.2_image_2_5_pro" => "GPT Image 2.5 Pro": "gpt-2.5-pro", "gpt-image-2.5-pro", "img-gpt-2.5-pro";
@@ -165,21 +165,22 @@ mod tests {
     }
 
     #[test]
-    fn gpt_image_fast_and_pro_suffixes_must_be_spelled_out() {
-        for removed in [
+    fn fast_and_pro_suffixes_must_be_spelled_out() {
+        let image_aliases = [
             "img-gpt-2.5-f",
             "img-gpt-2.5-p",
             "img-gpt-2.6-f",
             "img-gpt-2.6-p",
-        ] {
+            "img-q3-f",
+            "img-q3-p",
+        ];
+        let removed_aliases = image_aliases
+            .into_iter()
+            .map(|alias| (alias, "text2image"))
+            .chain(std::iter::once(("q2-p", "character2video")));
+        for (alias, task_type) in removed_aliases {
             let error = Cli::try_parse_from([
-                "vidu-cli",
-                "task",
-                "cost",
-                "--type",
-                "text2image",
-                "--model",
-                removed,
+                "vidu-cli", "task", "cost", "--type", task_type, "--model", alias,
             ]);
             assert!(
                 matches!(error, Err(err) if err.kind() == clap::error::ErrorKind::InvalidValue)
