@@ -43,7 +43,48 @@ Without `--wait`, `submit` returns a task ID for later use with `vidu-cli task g
 
 ## Models
 
-Use `--model` with a short alias such as `sd-2.6-flash`, `kling-4.5` or `nb-2-lite`. The [model catalogue](docs/cli-reference.md#models-and-task-types) lists aliases, CLI IDs and supported task types in one place. Run `vidu-cli task cost --help` to see the accepted flags.
+Use `--model` with a CLI alias, a CLI ID or a quoted model name. The task type distinguishes shared IDs such as `3.0` and `3.1`. See [model specifications](docs/cli-reference.md#model-specifications) for durations, resolutions and aspect ratios.
+
+### Video models
+
+**T** = `text2video` · **I** = `img2video` · **F** = `headtailimg2video` · **R** = `character2video`.
+
+| CLI tasks | Model name | CLI aliases | CLI ID |
+| --- | --- | --- | --- |
+| T, I, F, R | Seedance 2 | `seedance-2`, `sd-2` | `3.2_a` |
+| T, R | Seedance 2.5 | `seedance-2.5`, `sd-2.5` | `viduq3.1-drama-std` |
+| T, I, F, R | Wan 3 | `wan-3.0`, `wan-3` | `viduq2-drama-std` |
+| T, I, F, R | Vidu Q1 | `vidu-q1`, `q1` | `3.0` |
+| T, I, F, R | Vidu Q2 | `vidu-q2`, `q2` | `3.1` |
+| R | Vidu Q2 Pro | `vidu-q2-pro`, `q2-pro` | `3.1_pro` |
+| T, I, F, R | Vidu Q3 | `vidu-q3`, `q3` | `3.2` |
+| I, R | Vidu Q4 | `vidu-q4`, `q4` | `3.4` |
+| R | HappyWan | `happywan`, `hw` | `happywan` |
+| T, I, R | PixVerse V7 | `pixverse-v7`, `pixverse` | `pixverse-v7` |
+| T, I, R | Kling 4.0 | `kling-4.0`, `kling-4` | `kling-4.0` |
+| R | MAGI-2 | `magi-2` | `magi-2` |
+| T, I, R | Seedance 2.6 | `seedance-2.6`, `sd-2.6` | `viduq4.1-drama-std` |
+| T, I, R | Seedance 2.6 Flash | `seedance-2.6-flash`, `sd-2.6-flash` | `viduq4.1-drama-fast` |
+| T, I | Kling 4.5 | `kling-4.5` | `kling-4.5` |
+| I, R | Vidu 2.0 | `vidu-2.0` | `2.0` |
+
+### Image models
+
+**T** = `text2image` · **R** = `reference2image`.
+
+| CLI tasks | Model name | CLI aliases | CLI ID |
+| --- | --- | --- | --- |
+| T, R | Nano Banana 2 Lite | `nano-banana-2-lite`, `nb-2-lite` | `3.2_lite_m` |
+| R | Vidu Q1 Image | `vidu-img-q1`, `img-q1` | `3.0` |
+| T, R | Vidu Q2 Image | `vidu-img-q2`, `img-q2` | `3.1` |
+| T, R | Nano Banana 2 | `nano-banana-2`, `nb-2`, `vidu-image-q3-fast`, `img-q3-fast` | `3.2_fast_m` |
+| T, R | Nano Banana Pro | `nano-banana-pro`, `nb-pro`, `vidu-image-q3-pro`, `img-q3-pro` | `3.2_pro_m` |
+| T, R | Nano Banana 2.1 | `nano-banana-2.1`, `nb-2.1` | `3.2_fast_m_2_1` |
+| T, R | GPT Image 2 | `gpt-2`, `gpt-image-2`, `img-gpt-2` | `3.2_image_2` |
+| T, R | GPT Image 2.5 Fast | `gpt-2.5-fast`, `gpt-image-2.5-fast`, `img-gpt-2.5-fast` | `3.2_image_2_5_fast` |
+| T, R | GPT Image 2.5 Pro | `gpt-2.5-pro`, `gpt-image-2.5-pro`, `img-gpt-2.5-pro` | `3.2_image_2_5_pro` |
+| T, R | GPT Image 2.6 Fast | `gpt-2.6-fast`, `gpt-image-2.6-fast`, `img-gpt-2.6-fast` | `3.2_image_2_6_fast` |
+| T, R | GPT Image 2.6 Pro | `gpt-2.6-pro`, `gpt-image-2.6-pro`, `img-gpt-2.6-pro` | `3.2_image_2_6_pro` |
 
 ## Reference
 

@@ -3775,7 +3775,7 @@ fn seedance_alias_uses_the_canonical_id_for_submit_cost_and_rerun() {
 }
 
 #[test]
-fn account_model_presets_use_the_observed_wire_settings() {
+fn expanded_models_use_the_expected_wire_settings() {
     for (alias, id, task_type, duration, resolution, ratio, audio, vendor) in [
         (
             "nb-2.1",
@@ -3959,8 +3959,8 @@ fn nano_banana_21_rejects_unverified_parameters_before_uploading() {
             "requires --schedule-mode normal",
         ),
         (
-            &["--schedule-mode", "normal", "--sample-count", "2"][..],
-            "currently supports one sample",
+            &["--schedule-mode", "normal", "--sample-count", "5"][..],
+            "allows at most 4 samples",
         ),
     ] {
         let mut args = vec![

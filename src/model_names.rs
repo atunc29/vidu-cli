@@ -168,7 +168,7 @@ mod tests {
 
     #[test]
     fn reference_lists_each_model_and_alias_with_its_backend_id() {
-        let reference = include_str!("../docs/cli-reference.md");
+        let reference = include_str!("../README.md");
         for model in NAMES {
             let modes: &[(&str, &str)] = match model.media {
                 Media::Video => &[
@@ -185,11 +185,6 @@ mod tests {
                 .map(|(label, _)| *label)
                 .collect::<Vec<_>>()
                 .join(", ");
-            let preset = if crate::account_models::get(model.id).is_some() {
-                "†"
-            } else {
-                ""
-            };
             let aliases = model
                 .aliases
                 .iter()
@@ -197,7 +192,7 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join(", ");
             let row = format!(
-                "| {tasks}{preset} | {} | {} | `{}` |",
+                "| {tasks} | {} | {} | `{}` |",
                 model.name, aliases, model.id
             );
             assert_eq!(

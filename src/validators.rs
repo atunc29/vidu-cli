@@ -126,7 +126,7 @@ pub const MODEL_VERSIONS: &[&str] = &[
     account_models::NANO_BANANA_LITE,
 ];
 
-pub const RESOLUTIONS: &[&str] = &["480p", "540p", "720p", "1080p", "2k", "4k"];
+pub const RESOLUTIONS: &[&str] = &["512", "480p", "540p", "720p", "1080p", "2k", "4k"];
 const Q4_RESOLUTIONS: &[&str] = &["540p", "720p", "1080p", "2k", "4k"];
 // Phase 19 exposes only native SD output resolutions; enhancement is a separate task.
 const SD_RESOLUTIONS: &[&str] = &["480p", "720p", "1080p"];
@@ -462,7 +462,7 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
         return error;
     }
     if let Some(entry) = account_model {
-        return entry.validate_settings(model, settings);
+        return entry.validate_settings(model, task_type, settings);
     }
     if [WAN_MODEL_VERSION, HAPPYWAN_MODEL_VERSION].contains(&model) {
         return validate_wan_settings(
@@ -711,16 +711,17 @@ pub fn validate_task_body(body: &Value) -> String {
     {
         return format!("{} requires exactly one text prompt", model);
     }
-    if let Some(entry) = account_models::get(model) {
-        let required_images = usize::from(!matches!(task_type, "text2video" | "text2image"));
-        if texts != 1 || images != required_images || videos + audios + materials != 0 {
-            return format!("{model} requires one text prompt, {required_images} image reference(s), and no other references");
+    if account_models::get(model).is_some() {
+        let valid_images = match task_type {
+            "text2video" | "text2image" => images == 0,
+            "img2video" => images == 1,
+            _ => images > 0,
+        };
+        if texts != 1 || !valid_images || videos + audios + materials != 0 {
+            return format!("{model} requires one text prompt and image references appropriate for {task_type}; other reference types are not supported");
         }
         if input["lip_sync"] == true || settings["lip_sync"] == true {
-            return format!("{model} does not have a verified CLI lip-sync preset");
-        }
-        if entry.video_audio == Some(false) && input["with_audio"] == true {
-            return format!("{model} currently requires --with-audio=false");
+            return format!("{model} does not accept lip-sync settings");
         }
     }
     if task_type == "text2video" && (texts == 0 || images + videos + audios + materials > 0) {
