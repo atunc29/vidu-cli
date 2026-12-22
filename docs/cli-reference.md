@@ -36,6 +36,49 @@ vidu-cli upload ./photo.jpg
 
 See [model names and aliases](../README.md#model-names-and-aliases) for the full list.
 
+#### Vidu website model picker
+
+Checked the five linked creation pages while signed out on **22 December 2026**. “Yes” means the label appeared in the website dropdown for that task. It does not confirm account access, a CLI ID, or support for the same task type in the CLI. This is a snapshot; Vidu can change the picker.
+
+**Video (16 models plus Smart model)**
+
+| Website model | [`character2video`](https://www.vidu.com/create/character2video) | [`img2video`](https://www.vidu.com/create/img2video) | [`text2video`](https://www.vidu.com/create/text2video) |
+| --- | --- | --- | --- |
+| Smart model | Yes | Yes | Yes |
+| Vidu Q4 Preview | Yes | Yes | Yes |
+| Vidu Q3 | Yes | Yes | Yes |
+| HappyWan | Yes | Yes | Yes |
+| Seedance 2.6 | Yes | Yes | Yes |
+| Seedance 2.6 Flash | Yes | Yes | Yes |
+| Seedance 2.5 | Yes | — | — |
+| PixVerse V7 | Yes | Yes | Yes |
+| Kling 4.0 | Yes | Yes | Yes |
+| MAGI-2 | Yes | — | — |
+| Seedance 2.0 | Yes | — | — |
+| Wan 3.0 | Yes | — | — |
+| Vidu Q2 Pro | Yes | — | — |
+| Vidu Q2 | Yes | Yes | Yes |
+| Vidu Q1 | Yes | Yes | Yes |
+| Vidu 2.0 | Yes | Yes | — |
+| Kling 4.5 | — | Yes | Yes |
+
+**Image (10 models)**
+
+| Website model | [`reference2image`](https://www.vidu.com/create/reference2image) | [`text2image`](https://www.vidu.com/create/text2image) |
+| --- | --- | --- |
+| GPT Image 2.6 Fast | Yes | Yes |
+| GPT Image 2.6 Pro | Yes | Yes |
+| GPT Image 2.5 Fast | Yes | Yes |
+| GPT Image 2.5 Pro | Yes | Yes |
+| GPT Image 2 | Yes | Yes |
+| Nano Banana 2 Lite | Yes | Yes |
+| Nano Banana Pro | Yes | Yes |
+| Nano Banana 2.1 | Yes | Yes |
+| Vidu Q2 | Yes | Yes |
+| Vidu Q1 | Yes | — |
+
+`Smart model` is Vidu’s automatic model selector, not a single model. The site shows **Kling 4.5** for image-to-video and text-to-video, and **Seedance 2.6 Flash** for all three video task types. This check did not establish the Vidu CLI IDs for either model, for `Vidu 2.0` video, or for `Vidu Q1` reference-to-image; none is added to the CLI by this table. The site also lists **Nano Banana 2.1** for text-to-image, but the verified CLI preset below covers reference-to-image only.
+
 #### Limited Vidu account presets
 
 These presets cover combinations seen in successful Vidu account tasks. They are not claims about the models’ full capabilities. Access and pricing are set by Vidu. `task cost` is read-only; `submit` and `rerun` can spend credits.
