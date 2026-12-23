@@ -113,8 +113,7 @@ pub fn parse_task_type(input: &str) -> Result<String, String> {
     ))
 }
 
-/// All accepted `--model-version` values across every task type
-/// (per-type compatibility is then enforced by `validate_task_body`).
+/// Catalogued `--model` IDs, with local model-specific validation.
 pub const MODEL_VERSIONS: &[&str] = &[
     "3.0",
     "3.1",
@@ -139,12 +138,38 @@ pub const MODEL_VERSIONS: &[&str] = &[
     account_models::Q4_1_DRAMA,
     account_models::SEEDANCE_26_FLASH,
     account_models::KLING_45,
-    account_models::VIDU_20,
     account_models::NANO_BANANA_LITE,
 ];
 
-pub const RESOLUTIONS: &[&str] = &["512", "480p", "540p", "720p", "1080p", "2k", "4k"];
+pub fn is_catalogued_model(model: &str) -> bool {
+    MODEL_VERSIONS.contains(&model)
+}
+
+/// Validate a case-sensitive provider ID without translating aliases.
+pub fn validate_model_version(model: &str) -> Result<(), String> {
+    if model == "2.0"
+        || model.eq_ignore_ascii_case("vidu-2.0")
+        || model.eq_ignore_ascii_case("vidu 2.0")
+    {
+        return Err("Vidu 2.0 is retired and cannot be used for generation".into());
+    }
+    if !is_wire_token(model) {
+        return Err("model_version must start with an ASCII letter or digit and contain only ASCII letters, digits, dots, underscores or hyphens".into());
+    }
+    Ok(())
+}
+
+fn is_wire_token(token: &str) -> bool {
+    let mut bytes = token.bytes();
+    bytes
+        .next()
+        .is_some_and(|byte| byte.is_ascii_alphanumeric())
+        && bytes.all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+}
+
 const Q4_RESOLUTIONS: &[&str] = &["540p", "720p", "1080p", "2k", "4k"];
+const Q4_T2V_RESOLUTIONS: &[&str] = &["720p", "1080p", "2k", "4k"];
+const STANDARD_ASPECT_RATIOS: &[&str] = &["16:9", "9:16", "1:1", "4:3", "3:4"];
 // Phase 19 exposes only native SD output resolutions; enhancement is a separate task.
 const SD_RESOLUTIONS: &[&str] = &["480p", "720p", "1080p"];
 const SD_ASPECT_RATIOS: &[&str] = &["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"];
@@ -241,10 +266,6 @@ fn valid_task_types() -> HashSet<String> {
     set(TASK_TYPES)
 }
 
-fn valid_model_versions() -> HashSet<String> {
-    set(MODEL_VERSIONS)
-}
-
 fn resolution_support() -> HashMap<String, HashSet<String>> {
     let mut m = HashMap::new();
     m.insert("text2image".into(), set(&["1080p", "2k", "4k"]));
@@ -256,11 +277,6 @@ fn resolution_support() -> HashMap<String, HashSet<String>> {
     m
 }
 
-// Seedance 2.5 retains its existing five output ratios; phase 19 does not expand them.
-fn valid_aspect_ratios() -> HashSet<String> {
-    set(&["16:9", "9:16", "1:1", "4:3", "3:4"])
-}
-
 fn duration_ranges() -> HashMap<String, HashMap<String, (i64, i64)>> {
     let mut m = HashMap::new();
     let mut tv = HashMap::new();
@@ -269,6 +285,7 @@ fn duration_ranges() -> HashMap<String, HashMap<String, (i64, i64)>> {
     tv.insert("3.2".into(), (1, 16));
     let mut drama_tv = tv.clone();
     drama_tv.insert(DRAMA_MODEL_VERSION.into(), (4, 30));
+    drama_tv.insert("3.4".into(), (4, 15));
     m.insert("text2video".into(), drama_tv);
     let mut iv = tv.clone();
     iv.insert("3.4".into(), (3, 16));
@@ -319,6 +336,7 @@ fn model_support() -> HashMap<String, HashSet<String>> {
             "3.2",
             SEEDANCE_2_0_MODEL_VERSION,
             DRAMA_MODEL_VERSION,
+            "3.4",
         ]),
     );
     m.insert(
@@ -391,15 +409,12 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
         return "settings must be an object".into();
     }
     let model = settings["model_version"].as_str().unwrap_or("");
-    if !valid_model_versions().contains(model) {
-        return format!(
-            "Invalid model_version '{}'. Valid: {}",
-            model,
-            sorted_join(&valid_model_versions())
-        );
+    if let Err(error) = validate_model_version(model) {
+        return error;
     }
+    let catalogued = is_catalogued_model(model);
     let account_model = account_models::get(model);
-    if !supports_generation_task(model, task_type) {
+    if catalogued && !supports_generation_task(model, task_type) {
         return format!("model_version {} does not support {}", model, task_type);
     }
     let sample_count = match settings.get("sample_count") {
@@ -413,8 +428,8 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
     let gif_preset = settings["gif_preset"].as_str().unwrap_or("");
     if !output_format.is_empty()
         && (!["text2image", "reference2image"].contains(&task_type)
-            || (output_format != "png"
-                && (!is_image26_model(model) || !IMAGE26_FORMATS.contains(&output_format))))
+            || !IMAGE26_FORMATS.contains(&output_format)
+            || (catalogued && output_format != "png" && !is_image26_model(model)))
     {
         return "SVG and GIF output formats require Image 2.6 image generation".into();
     }
@@ -475,8 +490,30 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
             None => return "aspect_ratio must be a string".into(),
         },
     };
-    if let Err(error) = preferred_schedule_mode(Some(model), settings["schedule_mode"].as_str()) {
+    let schedule_mode = match settings.get("schedule_mode") {
+        None => None,
+        Some(value) => match value.as_str() {
+            Some(mode) => Some(mode),
+            None => return "schedule_mode must be a string".into(),
+        },
+    };
+    if let Err(error) = preferred_schedule_mode(Some(model), schedule_mode) {
         return error;
+    }
+    if !catalogued {
+        if !is_wire_token(resolution) {
+            return "resolution must be a provider resolution token".into();
+        }
+        if duration < -1 {
+            return "duration cannot be less than -1".into();
+        }
+        if let Some(ratio) = aspect_ratio {
+            if let Err(error) = parse_aspect_ratio(ratio) {
+                return error;
+            }
+        }
+        // The provider decides compatibility, entitlement and per-model limits.
+        return String::new();
     }
     if let Some(entry) = account_model {
         return entry.validate_settings(model, task_type, settings);
@@ -526,6 +563,8 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
         set(&["1080p"])
     } else if model == DRAMA_MODEL_VERSION {
         set(&["480p", "720p", "1080p"])
+    } else if model == "3.4" && task_type == "text2video" {
+        set(Q4_T2V_RESOLUTIONS)
     } else if model == "3.4" {
         set(Q4_RESOLUTIONS)
     } else if model == SEEDANCE_2_0_MODEL_VERSION {
@@ -549,8 +588,8 @@ pub fn validate_generation_settings(task_type: &str, settings: &Value) -> String
             numeric_aspect_ratio(ratio).is_some()
         } else if model == SEEDANCE_2_0_MODEL_VERSION {
             SD_ASPECT_RATIOS.contains(&ratio)
-        } else if model == DRAMA_MODEL_VERSION {
-            valid_aspect_ratios().contains(ratio)
+        } else if model == DRAMA_MODEL_VERSION || (model == "3.4" && task_type == "text2video") {
+            STANDARD_ASPECT_RATIOS.contains(&ratio)
         } else {
             numeric_aspect_ratio(ratio).is_some()
         };
@@ -602,6 +641,7 @@ pub fn validate_task_body(body: &Value) -> String {
         return error;
     }
     let model = settings["model_version"].as_str().unwrap();
+    let catalogued = is_catalogued_model(model);
     let editor_mode = match input.get("editor_mode") {
         None | Some(Value::Null) => 0,
         Some(Value::String(mode)) => match mode.as_str() {
@@ -615,7 +655,7 @@ pub fn validate_task_body(body: &Value) -> String {
             None => return "editor_mode must be a protocol enum name or a 32-bit integer".into(),
         },
     };
-    if editor_mode == 2 && model != "3.0" {
+    if editor_mode == 2 && catalogued && model != "3.0" {
         return "professional editor_mode is only supported for model_version 3.0".into();
     }
     if model == HAPPYWAN_MODEL_VERSION && prompts.len() > 71 {
@@ -744,6 +784,12 @@ pub fn validate_task_body(body: &Value) -> String {
     if task_type == "text2video" && (texts == 0 || images + videos + audios + materials > 0) {
         return "text2video accepts text prompts only and requires at least one text prompt; use character2video for references".into();
     }
+    if !catalogued
+        && task_type == "text2image"
+        && (texts == 0 || images + videos + audios + materials > 0)
+    {
+        return "text2image accepts text prompts only and requires at least one text prompt".into();
+    }
     if input
         .get("enhance")
         .is_some_and(|value| !value.is_boolean())
@@ -787,7 +833,7 @@ pub fn validate_task_body(body: &Value) -> String {
                 SEEDANCE_2_0_MODEL_VERSION => Some(9),
                 DRAMA_MODEL_VERSION => Some(30),
                 "3.1_pro" => None, // The server trims reference media to 48 slots.
-                _ if materials > 0 => Some(7),
+                _ if catalogued && materials > 0 => Some(7),
                 _ => None,
             };
             if let Some(max) = max {
@@ -800,7 +846,7 @@ pub fn validate_task_body(body: &Value) -> String {
             } else if model == DRAMA_MODEL_VERSION {
                 images + videos > 0 || possible_image_material
             } else {
-                images + videos + materials > 0
+                images + videos + materials > 0 || (!catalogued && audios > 0)
             };
             if !has_reference {
                 if model == DRAMA_MODEL_VERSION {
@@ -809,7 +855,10 @@ pub fn validate_task_body(body: &Value) -> String {
                 return format!("{} character2video requires at least one image, video or audio reference (image materials are resolved by the server)", model);
             }
         }
-        "reference2image" if materials > 0 && images > 7 => {
+        "reference2image" if !catalogued && images + materials == 0 => {
+            return "reference2image requires at least one image or material reference".into();
+        }
+        "reference2image" if catalogued && materials > 0 && images > 7 => {
             return format!("reference2image allows max 7 images, got {}", images);
         }
         _ => {}
@@ -829,6 +878,9 @@ pub fn preferred_schedule_mode(
     model_version: Option<&str>,
     explicit: Option<&str>,
 ) -> Result<Option<String>, String> {
+    if let Some(id) = model_version {
+        validate_model_version(id)?;
+    }
     if let Some(id) = model_version.filter(|id| account_models::get(id).is_some()) {
         return match explicit {
             Some("normal") => Ok(Some("normal".into())),
@@ -843,7 +895,13 @@ pub fn preferred_schedule_mode(
             Some(HAPPYWAN_MODEL_VERSION),
         ]
         .contains(&model_version)
+        // Do not infer trial or subscription scheduling for a provider ID.
         .then_some("normal")
+        .or_else(|| {
+            model_version
+                .filter(|id| !is_catalogued_model(id))
+                .map(|_| "normal")
+        })
     });
     if let Some(mode) = mode {
         let err = validate_schedule_mode(mode);
@@ -1128,6 +1186,9 @@ pub fn validate_reference_audio_count(
     if count == 0 {
         return String::new();
     }
+    if task_type == "character2video" && !is_catalogued_model(model_version) {
+        return String::new();
+    }
     if task_type != "character2video"
         || ![
             SEEDANCE_2_0_MODEL_VERSION,
@@ -1158,6 +1219,9 @@ pub fn validate_reference_video_count(
     count: usize,
 ) -> String {
     if count == 0 {
+        return String::new();
+    }
+    if task_type == "character2video" && !is_catalogued_model(model_version) {
         return String::new();
     }
     if task_type != "character2video"
@@ -2003,16 +2067,7 @@ pub fn read_prompt_file(path: &str) -> Result<String, String> {
         Ok(b) => b,
         Err(e) => return Err(format!("Failed to read prompt file {}: {}", path, e)),
     };
-    let mut content = match String::from_utf8(bytes) {
-        Ok(s) => s,
-        Err(_) => return Err(format!("Prompt file is not valid UTF-8: {}", path)),
-    };
-    if content.ends_with("\r\n") {
-        content.truncate(content.len() - 2);
-    } else if content.ends_with('\n') || content.ends_with('\r') {
-        content.truncate(content.len() - 1);
-    }
-    Ok(content)
+    String::from_utf8(bytes).map_err(|_| format!("Prompt file is not valid UTF-8: {}", path))
 }
 
 #[cfg(test)]
@@ -2405,7 +2460,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(combinations, 42);
+        assert_eq!(combinations, 43);
     }
 
     #[test]
@@ -2537,11 +2592,75 @@ mod tests {
                 assert!(!validate_q4_cost(task_type, duration, "1080p", None).is_empty());
             }
         }
-        assert!(!validate_q4_cost("text2video", 5, "1080p", None).is_empty());
         assert!(!validate_q4_cost("headtailimg2video", 5, "1080p", None).is_empty());
         assert!(!validate_q4_cost("img2video", 5, "8k", None).is_empty());
         assert_eq!(validate_q4_cost("img2video", 5, "1080p", Some("pro")), "");
         assert!(!validate_task_body(&make_body("character2video", "3.4", 5, 0, 0)).is_empty());
+    }
+
+    #[test]
+    fn q4_text_to_video_validates_the_task_specific_profile() {
+        for duration in [4, 15] {
+            for resolution in Q4_T2V_RESOLUTIONS {
+                for ratio in STANDARD_ASPECT_RATIOS {
+                    let mut body = make_body("text2video", "3.4", duration, 0, 0);
+                    body["settings"]["resolution"] = json!(resolution);
+                    body["settings"]["aspect_ratio"] = json!(ratio);
+                    assert_eq!(validate_task_body(&body), "");
+                    assert_eq!(
+                        validate_generation_settings("text2video", &body["settings"]),
+                        ""
+                    );
+                }
+            }
+        }
+        let body = make_body("text2video", "3.4", 5, 0, 0);
+        for (field, invalid) in [
+            ("duration", json!(3)),
+            ("duration", json!(16)),
+            ("resolution", json!("540p")),
+            ("aspect_ratio", json!("21:9")),
+        ] {
+            let mut invalid_body = body.clone();
+            invalid_body["settings"][field] = invalid;
+            assert!(!validate_task_body(&invalid_body).is_empty(), "{field}");
+            assert!(
+                !validate_generation_settings("text2video", &invalid_body["settings"]).is_empty(),
+                "{field}"
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_provider_id_skips_only_model_specific_checks() {
+        let model = "future-video_v2.5";
+        let mut body = make_body("text2video", model, 72, 0, 0);
+        body["settings"]["resolution"] = json!("8k");
+        body["settings"]["aspect_ratio"] = json!("5:2");
+        assert_eq!(validate_task_body(&body), "");
+        assert_eq!(
+            preferred_schedule_mode(Some(model), None),
+            Ok(Some("normal".into()))
+        );
+        for (field, invalid) in [
+            ("sample_count", json!(0)),
+            ("duration", json!(-2)),
+            ("resolution", json!("8 k")),
+            ("aspect_ratio", json!("0:1")),
+            ("codec", json!("garbage")),
+            ("schedule_mode", json!("trial")),
+            ("use_trial", json!(true)),
+            ("model_version", json!("2.0")),
+        ] {
+            let mut invalid_body = body.clone();
+            invalid_body["settings"][field] = invalid;
+            assert!(!validate_task_body(&invalid_body).is_empty(), "{field}");
+        }
+        body["type"] = json!("img2video");
+        assert!(validate_task_body(&body).contains("requires exactly 1 image"));
+        body["type"] = json!("text2video");
+        body["input"]["prompts"][0]["content"] = json!(" ");
+        assert!(validate_task_body(&body).contains("must not be empty"));
     }
 
     #[test]
@@ -3164,9 +3283,16 @@ mod tests {
     }
 
     #[test]
-    fn task_body_invalid_model() {
-        assert!(validate_task_body(&make_body("text2video", "9.9", 5, 0, 0))
-            .contains("Invalid model_version"));
+    fn task_body_rejects_malformed_and_retired_model_ids() {
+        for id in ["9/9", " 9.9", ""] {
+            assert!(
+                validate_task_body(&make_body("text2video", id, 5, 0, 0)).contains("model_version")
+            );
+        }
+        let body = make_body("img2video", "2.0", 4, 1, 0);
+        assert!(validate_task_body(&body).contains("Vidu 2.0 is retired"));
+        assert!(validate_generation_settings("img2video", &body["settings"])
+            .contains("Vidu 2.0 is retired"));
     }
 
     #[test]
@@ -3670,24 +3796,24 @@ mod tests {
     }
 
     #[test]
-    fn read_prompt_file_strips_trailing_lf() {
+    fn read_prompt_file_preserves_trailing_lf() {
         let path = write_temp_prompt("prompt.txt", b"hello from file\n");
         let out = read_prompt_file(path.to_str().unwrap()).unwrap();
-        assert_eq!(out, "hello from file");
+        assert_eq!(out, "hello from file\n");
     }
 
     #[test]
-    fn read_prompt_file_strips_trailing_crlf() {
+    fn read_prompt_file_preserves_trailing_crlf() {
         let path = write_temp_prompt("prompt_crlf.txt", b"line one\r\n");
         let out = read_prompt_file(path.to_str().unwrap()).unwrap();
-        assert_eq!(out, "line one");
+        assert_eq!(out, "line one\r\n");
     }
 
     #[test]
     fn read_prompt_file_preserves_internal_newlines() {
         let path = write_temp_prompt("prompt_multi.txt", b"first\nsecond\n");
         let out = read_prompt_file(path.to_str().unwrap()).unwrap();
-        assert_eq!(out, "first\nsecond");
+        assert_eq!(out, "first\nsecond\n");
     }
 
     #[test]

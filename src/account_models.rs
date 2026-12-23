@@ -9,7 +9,6 @@ pub const MAGI_2: &str = "magi-2";
 pub const Q4_1_DRAMA: &str = "viduq4.1-drama-std";
 pub const SEEDANCE_26_FLASH: &str = "viduq4.1-drama-fast";
 pub const KLING_45: &str = "kling-4.5";
-pub const VIDU_20: &str = "2.0";
 pub const NANO_BANANA_LITE: &str = "3.2_lite_m";
 
 const VIDEO: &[&str] = &["text2video", "img2video", "character2video"];
@@ -40,29 +39,16 @@ impl AccountModel {
         }
         let seconds = settings["duration"].as_i64().unwrap_or(0);
         let (min, max) = self.durations;
-        if id == VIDU_20 {
-            if seconds != 4 && !(task == "img2video" && seconds == 8) {
-                return format!(
-                    "{id} duration for {task} must be {}",
-                    if task == "img2video" {
-                        "4s or 8s"
-                    } else {
-                        "4s"
-                    }
-                );
-            }
-        } else if !(min..=max).contains(&seconds) {
+        if !(min..=max).contains(&seconds) {
             return format!("{id} duration for {task} must be {min}–{max}s");
         }
-        let resolutions = if id == VIDU_20 && task == "character2video" {
-            &["512", "720p"][..]
-        } else {
-            self.resolutions
-        };
-        if !resolutions.contains(&settings["resolution"].as_str().unwrap_or("")) {
+        if !self
+            .resolutions
+            .contains(&settings["resolution"].as_str().unwrap_or(""))
+        {
             return format!(
                 "{id} resolution for {task} must be one of: {}",
-                resolutions.join(", ")
+                self.resolutions.join(", ")
             );
         }
         if settings["aspect_ratio"]
@@ -93,8 +79,6 @@ mod tests {
             (KLING_4, "text2video", 30, "4k", "adaptive"),
             (KLING_45, "text2video", 45, "1080p", "adaptive"),
             (MAGI_2, "character2video", 30, "1080p", "21:9"),
-            (VIDU_20, "img2video", 8, "1080p", "1:1"),
-            (VIDU_20, "character2video", 4, "512", "16:9"),
             (NANO_BANANA_21, "text2image", 0, "4k", "16:9"),
             (NANO_BANANA_LITE, "reference2image", 0, "1080p", "4:3"),
         ] {
@@ -120,14 +104,6 @@ mod tests {
                 );
             }
         }
-        assert!(get(VIDU_20)
-            .unwrap()
-            .validate_settings(
-                VIDU_20,
-                "img2video",
-                &json!({"duration":5,"resolution":"1080p"})
-            )
-            .contains("4s or 8s"));
     }
 }
 
@@ -183,14 +159,6 @@ pub fn get(id: &str) -> Option<AccountModel> {
             4,
         ),
         SEEDANCE_26_FLASH => (VIDEO, Some(true), (4, 30), &["720p", "1080p"], STANDARD, 4),
-        VIDU_20 => (
-            &["character2video", "img2video"],
-            Some(false),
-            (4, 8),
-            &["512", "720p", "1080p"],
-            &["16:9", "9:16", "1:1"],
-            4,
-        ),
         _ => return None,
     };
     Some(AccountModel {

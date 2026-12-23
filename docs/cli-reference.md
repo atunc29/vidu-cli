@@ -17,7 +17,11 @@
 
 The full names still work. `img2image` is also accepted for `r2i`.
 
-Use `--model` (also `--model-version`) with an alias, ID or quoted model name. Check [task compatibility](../README.md#models) before choosing settings. The service determines account access, pricing and any additional limits.
+Use `--model` with a catalogued alias, ID or quoted model name. Check [task compatibility](../README.md#models) before choosing settings.
+
+Use `--model-version` **instead of** `--model` to pass an exact, case-sensitive provider ID. Start the ID with a letter or digit and use only ASCII letters, digits, dots, underscores or hyphens. The CLI does not expand aliases or retry with a different model. Known IDs keep their model-specific checks; for an unlisted ID, the CLI checks the task, request and billing options, and the service determines supported settings, eligibility and pricing. Unlisted IDs default to `normal` scheduling.
+
+Vidu 2.0 (`2.0`) is retired for submit, cost and rerun. This does not affect historical reads.
 
 ## Model specifications
 
@@ -25,12 +29,11 @@ Use `--model` (also `--model-version`) with an alias, ID or quoted model name. C
 
 | Model | Duration | Resolution | Output ratio |
 | --- | --- | --- | --- |
-| Vidu 2.0 | I2V: 4s or 8s<br>R2V: 4s | I2V: `512`, `720p`, `1080p`<br>R2V: `512`, `720p` | `16:9`, `9:16`, `1:1` |
 | Vidu Q1 | 5s | `1080p` | `16:9`, `9:16`, `1:1` |
 | Vidu Q2 | 2–8s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
 | Vidu Q2 Pro | 2–8s or `-1` | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
 | Vidu Q3 | 1–16s<br>R2V with `pro_ad`: 3–16s | `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
-| Vidu Q4 | I2V: 3–16s<br>R2V: 1–16s | `540p`, `720p`, `1080p`, `2k`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `9:21` |
+| Vidu Q4 | T2V: 4–15s<br>I2V: 3–16s<br>R2V: 1–16s | T2V: `720p`, `1080p`, `2k`, `4k`<br>I2V/R2V: `540p`, `720p`, `1080p`, `2k`, `4k` | T2V: `16:9`, `9:16`, `1:1`, `4:3`, `3:4`<br>I2V/R2V: `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `9:21` |
 | Seedance 2 | 4–15s or `-1` | `480p`, `720p`, `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `adaptive` |
 | Seedance 2.5 | 4–30s | `480p`, `720p`, `1080p` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
 | Seedance 2.6 | 4–30s | `720p`, `1080p`, `4k` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4` |
@@ -84,7 +87,7 @@ Request a quote first. These commands do not upload files, start jobs or spend c
 vidu-cli task cost --type t2i --model nb-2.1 \
   --resolution 1080p --aspect-ratio 16:9 --schedule-mode normal
 
-vidu-cli task cost --type t2v --model sd-2.6-flash \
+vidu-cli task cost --type t2v --model-version viduq4.1-drama-fast \
   --duration 5 --resolution 1080p --aspect-ratio 16:9 \
   --with-audio=true --schedule-mode normal
 ```
@@ -117,7 +120,7 @@ JSON is the default output. Use `--format table` for terminal summaries. A local
 ## Credits and scheduling
 
 - `task cost` quotes the selected generation settings. `quota credit`, `quota pass` and `quota records` check balances and history.
-- `normal` uses standard credits. `nopeak` uses off-peak quota where available. `claw_pass` requires compatible models and an eligible account. Pass `--schedule-mode normal` explicitly for Seedance 2.6/Flash, Kling 4.0/4.5, MAGI-2, PixVerse V7, Vidu 2.0 and Nano Banana 2.1/Lite. Seedance 2.5, Wan 3 and HappyWan default to normal.
+- `normal` uses standard credits. `nopeak` uses off-peak quota where available. `claw_pass` requires compatible models and an eligible account. Pass `--schedule-mode normal` explicitly for Seedance 2.6/Flash, Kling 4.0/4.5, MAGI-2, PixVerse V7 and Nano Banana 2.1/Lite. Seedance 2.5, Wan 3 and HappyWan default to normal.
 - Never infer consent from an off-peak acceleration quote. Choose `--nopeak-accelerated=true` only after agreeing to the price. Use `task accelerate ID...` to quote existing tasks; `--confirm` can spend credits.
 - `--use-trial` is available for eligible GPT Image 2.6 requests with one 1080p sample and normal scheduling. The service determines trial availability.
 

@@ -7,7 +7,7 @@ const ext = process.platform === 'win32' ? '.exe' : '';
 const bin = path.join(__dirname, `vidu-cli${ext}`);
 
 if (!fs.existsSync(bin)) {
-  console.error(`vidu-cli binary not found. Try reinstalling: npm install -g vidu-cli`);
+  console.error('Fork binary not found. From the package directory, run: npm run install-binary -- v<major>.<minor>.<patch>');
   process.exit(1);
 }
 

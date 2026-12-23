@@ -118,7 +118,7 @@ fn invalid_type_value_lists_possible_values_and_suggestion() {
 }
 
 #[test]
-fn invalid_resolution_value_caught_at_parse_time() {
+fn invalid_known_model_resolution_rejected_before_submission() {
     cli()
         .args([
             "task",
@@ -129,14 +129,15 @@ fn invalid_resolution_value_caught_at_parse_time() {
             "x",
             "--model-version",
             "3.2",
+            "--duration",
+            "5",
             "--resolution",
             "8k",
         ])
         .assert()
-        .code(2)
-        .stderr(contains("invalid value '8k'"))
-        .stderr(contains("possible values:"))
-        .stderr(contains("1080p"));
+        .code(1)
+        .stdout(contains("Invalid resolution '8k'"))
+        .stdout(contains("1080p"));
 }
 
 #[test]
@@ -172,7 +173,7 @@ fn missing_required_lists_each_arg_with_help_tip() {
         .code(2)
         .stderr(contains("missing required arguments:"))
         .stderr(contains("--type"))
-        .stderr(contains("--model-version"))
+        .stderr(contains("--model"))
         .stderr(contains("`vidu-cli task submit --help`"));
 }
 

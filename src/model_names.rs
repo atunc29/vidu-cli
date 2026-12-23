@@ -1,5 +1,5 @@
 use crate::validators;
-use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
+use clap::builder::{PossibleValue, PossibleValuesParser, StringValueParser, TypedValueParser};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Media {
@@ -26,7 +26,7 @@ macro_rules! model_names {
         }),+];
 
         pub const HELP: &str = concat!(
-            "Model names for --model / --model-version (CLI IDs and aliases):\n",
+            "Model names for --model (catalogued IDs, names and aliases):\n",
             $("  ", stringify!($media), ": ", $name, " [", $id, "] —", $(" ", $alias,)+ "\n",)+
             "Quote names containing spaces, for example --model \"Seedance 2.5\"."
         );
@@ -36,25 +36,24 @@ macro_rules! model_names {
 model_names! {
     Video "3.2_a" => "Seedance 2": "seedance-2", "sd-2";
     Video "viduq3.1-drama-std" => "Seedance 2.5": "seedance-2.5", "sd-2.5";
-    Video "viduq2-drama-std" => "Wan 3": "wan-3.0", "wan-3";
+    Video "viduq2-drama-std" => "Wan 3": "wan-3";
     Video "3.0" => "Vidu Q1": "vidu-q1", "q1";
     Video "3.1" => "Vidu Q2": "vidu-q2", "q2";
     Video "3.1_pro" => "Vidu Q2 Pro": "vidu-q2-pro", "q2-pro";
     Video "3.2" => "Vidu Q3": "vidu-q3", "q3";
     Video "3.4" => "Vidu Q4": "vidu-q4", "q4";
-    Video "happywan" => "HappyWan": "happywan", "hw";
-    Video "pixverse-v7" => "PixVerse V7": "pixverse-v7", "pixverse";
-    Video "kling-4.0" => "Kling 4.0": "kling-4.0", "kling-4";
+    Video "happywan" => "HappyWan": "happywan";
+    Video "pixverse-v7" => "PixVerse V7": "pixverse-v7";
+    Video "kling-4.0" => "Kling 4.0": "kling-4.0";
     Video "magi-2" => "MAGI-2": "magi-2";
     Video "viduq4.1-drama-std" => "Seedance 2.6": "seedance-2.6", "sd-2.6";
     Video "viduq4.1-drama-fast" => "Seedance 2.6 Flash": "seedance-2.6-flash", "sd-2.6-flash";
     Video "kling-4.5" => "Kling 4.5": "kling-4.5";
-    Video "2.0" => "Vidu 2.0": "vidu-2.0";
     Image "3.2_lite_m" => "Nano Banana 2 Lite": "nano-banana-2-lite", "nb-2-lite";
-    Image "3.0" => "Vidu Q1 Image": "vidu-img-q1", "img-q1";
-    Image "3.1" => "Vidu Q2 Image": "vidu-img-q2", "img-q2";
-    Image "3.2_fast_m" => "Nano Banana 2": "nano-banana-2", "nb-2", "vidu-image-q3-fast", "img-q3-fast";
-    Image "3.2_pro_m" => "Nano Banana Pro": "nano-banana-pro", "nb-pro", "vidu-image-q3-pro", "img-q3-pro";
+    Image "3.0" => "Vidu Q1 Image": "img-q1";
+    Image "3.1" => "Vidu Q2 Image": "img-q2";
+    Image "3.2_fast_m" => "Nano Banana 2": "nano-banana-2", "nb-2";
+    Image "3.2_pro_m" => "Nano Banana Pro": "nano-banana-pro", "nb-pro";
     Image "3.2_fast_m_2_1" => "Nano Banana 2.1": "nano-banana-2.1", "nb-2.1";
     Image "3.2_image_2" => "GPT Image 2": "gpt-2", "gpt-image-2", "img-gpt-2";
     Image "3.2_image_2_5_fast" => "GPT Image 2.5 Fast": "gpt-2.5-fast", "gpt-image-2.5-fast", "img-gpt-2.5-fast";
@@ -74,11 +73,19 @@ fn compatibility_aliases(id: &str) -> &'static [&'static str] {
 }
 
 #[derive(Clone, Debug)]
-pub struct ModelSelection(String);
+pub enum ModelSelection {
+    Catalogued(String),
+    ProviderId(String),
+}
 
 impl ModelSelection {
     pub fn id_for(&self, task_type: &str) -> Result<&str, String> {
-        let input = self.0.as_str();
+        let input = match self {
+            Self::ProviderId(id) => {
+                return validators::validate_model_version(id).map(|()| id.as_str())
+            }
+            Self::Catalogued(input) => input.as_str(),
+        };
         if let Some(&id) = validators::MODEL_VERSIONS.iter().find(|&&id| id == input) {
             return Ok(id);
         }
@@ -120,7 +127,14 @@ pub fn parser() -> impl TypedValueParser<Value = ModelSelection> {
             .alias(model.name)
             .aliases(aliases.chain(compatibility_aliases(model.id).iter().copied()))
     });
-    PossibleValuesParser::new(legacy_ids.chain(names)).map(ModelSelection)
+    PossibleValuesParser::new(legacy_ids.chain(names)).map(ModelSelection::Catalogued)
+}
+
+pub fn raw_parser() -> impl TypedValueParser<Value = ModelSelection> {
+    StringValueParser::new().try_map(|id: String| {
+        validators::validate_model_version(&id)?;
+        Ok::<_, String>(ModelSelection::ProviderId(id))
+    })
 }
 
 #[cfg(test)]
@@ -150,8 +164,14 @@ mod tests {
                         unreachable!()
                     };
                     let selected = match *action {
-                        TaskAction::Submit { model_version, .. }
-                        | TaskAction::Cost { model_version, .. } => model_version,
+                        TaskAction::Submit {
+                            model_version: Some(model),
+                            ..
+                        }
+                        | TaskAction::Cost {
+                            model_version: Some(model),
+                            ..
+                        } => model,
                         TaskAction::Rerun {
                             model: Some(model), ..
                         } => model,
@@ -217,7 +237,11 @@ mod tests {
             let Some(Group::Task { action }) = cli.group else {
                 unreachable!()
             };
-            let TaskAction::Cost { model_version, .. } = *action else {
+            let TaskAction::Cost {
+                model_version: Some(model_version),
+                ..
+            } = *action
+            else {
                 unreachable!()
             };
             assert_eq!(model_version.id_for(task).unwrap(), id);
@@ -233,11 +257,32 @@ mod tests {
             "img-gpt-2.6-p",
             "img-q3-f",
             "img-q3-p",
+            "vidu-img-q1",
+            "vidu-img-q2",
+            "vidu-image-q3-fast",
+            "vidu-image-q3-pro",
+            "img-q3-fast",
+            "img-q3-pro",
         ];
         let removed_aliases = image_aliases
             .into_iter()
             .map(|alias| (alias, "text2image"))
-            .chain(["q2-p", "Seedance 2.0", "Wan 3.0"].map(|alias| (alias, "character2video")));
+            .chain(
+                [
+                    "q2-p",
+                    "Seedance 2.0",
+                    "Wan 3.0",
+                    "pixverse",
+                    "hw",
+                    "wan-3.0",
+                    "kling-4",
+                    "2.0",
+                    "vidu-2.0",
+                    "Vidu 2.0",
+                    "future-model_v1.2",
+                ]
+                .map(|alias| (alias, "character2video")),
+            );
         for (alias, task_type) in removed_aliases {
             let error = Cli::try_parse_from([
                 "vidu-cli", "task", "cost", "--type", task_type, "--model", alias,
@@ -251,9 +296,45 @@ mod tests {
     #[test]
     fn cli_ids_keep_their_existing_validation_path() {
         for id in validators::MODEL_VERSIONS {
-            let value = ModelSelection((*id).into());
+            let value = ModelSelection::Catalogued((*id).into());
             assert_eq!(value.id_for("text2video").unwrap(), *id);
             assert_eq!(value.id_for("text2image").unwrap(), *id);
+        }
+    }
+
+    #[test]
+    fn raw_provider_ids_are_never_translated() {
+        let cmd = clap::Command::new("test");
+        let parser = raw_parser();
+        for id in ["3.4", "q4", "Future-model_v1.2"] {
+            let value = parser.parse_ref(&cmd, None, id.as_ref()).unwrap();
+            assert_eq!(value.id_for("text2video").unwrap(), id);
+        }
+        for id in ["2.0", "vidu-2.0", "Vidu 2.0", " q4", "", "bad/id"] {
+            assert!(parser.parse_ref(&cmd, None, id.as_ref()).is_err(), "{id:?}");
+        }
+    }
+
+    #[test]
+    fn model_flags_are_mutually_exclusive_on_generation_commands() {
+        for command in ["submit", "cost", "rerun"] {
+            let mut args = vec!["vidu-cli", "task", command, "--model", "q4"];
+            if command == "rerun" {
+                args.push("task_old");
+            } else {
+                args.extend(["--type", "t2v"]);
+            }
+            args.extend(["--model-version", "3.4"]);
+            let result = Cli::try_parse_from(&args);
+            assert!(
+                matches!(result, Err(err) if err.kind() == clap::error::ErrorKind::ArgumentConflict)
+            );
+            args[4] = "2.0";
+            args[3] = "--model-version";
+            args.truncate(args.len() - 2);
+            assert!(
+                matches!(Cli::try_parse_from(&args), Err(err) if err.to_string().contains("retired"))
+            );
         }
     }
 }

@@ -1,12 +1,15 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the selected version tag on the fork
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -35,12 +38,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+
+      - name: Check release tag against Cargo version
+        if: inputs.publish_release && matrix.target == 'x86_64-unknown-linux-gnu'
+        shell: bash
+        run: |
+          version=$(cargo metadata --offline --locked --no-deps --format-version 1 | jq -er '.packages[0].version')
+          if [[ "$GITHUB_REPOSITORY" != atunc29/vidu-cli || "$GITHUB_REF" != "refs/tags/v$version" ]]; then
+            echo 'Select the Cargo version tag on the atunc29/vidu-cli fork to publish.' >&2
+            exit 1
+          fi
 
       - name: Install cross
         if: matrix.use_cross
@@ -49,13 +62,13 @@ jobs:
           tool: cross
 
       - name: Build
+        shell: bash
         run: |
           if [ "${{ matrix.use_cross }}" = "true" ]; then
-            cross build --release --target ${{ matrix.target }}
+            cross build --locked --release --target ${{ matrix.target }}
           else
-            cargo build --release --target ${{ matrix.target }}
+            cargo build --locked --release --target ${{ matrix.target }}
           fi
-        shell: bash
 
       - name: Rename binary (Unix)
         if: matrix.os != 'windows-latest'
@@ -66,54 +79,35 @@ jobs:
         run: cp target/${{ matrix.target }}/release/vidu-cli.exe ${{ matrix.artifact }}
         shell: bash
 
-      - name: Upload to release
-        uses: softprops/action-gh-release@v2
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
-          files: ${{ matrix.artifact }}
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          name: ${{ matrix.target }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error
 
-  publish-npm:
-    name: Publish to npm
+  publish-release:
+    name: Publish fork release
     needs: build
+    if: inputs.publish_release && github.repository == 'atunc29/vidu-cli' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          fetch-depth: 0
+          path: release-assets
+          merge-multiple: true
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: softprops/action-gh-release@v2
         with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
-
-      - name: Sync version from tag
-        run: |
-          VERSION=${GITHUB_REF_NAME#v}
-          node -e "
-            const fs = require('fs');
-            const pkg = JSON.parse(fs.readFileSync('npm/vidu-cli/package.json'));
-            pkg.version = '${VERSION}';
-            fs.writeFileSync('npm/vidu-cli/package.json', JSON.stringify(pkg, null, 2) + '\n');
-          "
-
-      - name: Determine npm tag
-        id: npm-tag
-        run: |
-          VERSION=${GITHUB_REF_NAME#v}
-          if echo "$VERSION" | grep -qE '\-beta\.'; then
-            echo "tag=beta" >> $GITHUB_OUTPUT
-          elif echo "$VERSION" | grep -qE '\-canary\.'; then
-            echo "tag=canary" >> $GITHUB_OUTPUT
-          elif echo "$VERSION" | grep -qE '\-rc\.'; then
-            echo "tag=rc" >> $GITHUB_OUTPUT
-          elif echo "$VERSION" | grep -q '\-'; then
-            echo "tag=next" >> $GITHUB_OUTPUT
-          else
-            echo "tag=latest" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Publish
-        run: npm publish npm/vidu-cli/ --access public --tag ${{ steps.npm-tag.outputs.tag }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
+          overwrite_files: false
+          files: |
+            release-assets/vidu-cli-darwin-arm64
+            release-assets/vidu-cli-darwin-x64
+            release-assets/vidu-cli-linux-x64
+            release-assets/vidu-cli-linux-arm64
+            release-assets/vidu-cli-win32-x64.exe

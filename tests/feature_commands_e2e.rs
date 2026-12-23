@@ -269,6 +269,56 @@ fn task_submission_uses_creation_source_as_app_name() {
 }
 
 #[test]
+fn submit_enhancement_is_opt_in_and_does_not_change_prompt_text() {
+    let prompt = " \t猫\r\nline two  \t";
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), prompt).unwrap();
+    for (flag, value) in [
+        ("--prompt", prompt),
+        ("--prompt-path", file.path().to_str().unwrap()),
+    ] {
+        for enhance in [false, true] {
+            let server = Mock::new(|_| {
+                vec![
+                    Step::json("POST", "/vidu/v1/tasks", json!({"id":"generated"})).check(
+                        move |request| {
+                            assert_eq!(
+                                request.json()["input"],
+                                json!({
+                                    "prompts":[{"type":"text","content":prompt}],
+                                    "editor_mode":"normal","enhance":enhance
+                                })
+                            );
+                        },
+                    ),
+                ]
+            });
+            let mut args = vec![
+                "task",
+                "submit",
+                "--type",
+                "t2v",
+                "--model",
+                "q3",
+                "--duration",
+                "5",
+                "--resolution",
+                "1080p",
+                "--schedule-mode",
+                "normal",
+                flag,
+                value,
+            ];
+            if enhance {
+                args.push("--enhance");
+            }
+            assert_eq!(envelope(&server.run(&args), true)["task_id"], "generated");
+            server.finish();
+        }
+    }
+}
+
+#[test]
 fn q4_fifteen_images_and_transition_match_submit_cost_and_rerun() {
     let empty_tool_path = tempfile::tempdir().unwrap();
     let mut prompts = vec![json!({"type":"text","content":"参考所有图片"})];
@@ -625,7 +675,7 @@ fn invalid_generation_settings_match_submit_cost_and_rerun_without_uploads() {
             "nopeak",
             "nopeak",
         ),
-        ("text2video", "3.4", "5", "720p", "1", "normal", "support"),
+        ("text2video", "3.4", "3", "720p", "1", "normal", "duration"),
     ] {
         for action in ["submit", "cost", "rerun"] {
             let raw = json!({"type":kind,"input":{"prompts":[{"type":"text","content":"test"},
@@ -1479,7 +1529,7 @@ fn wan_submit_four_types_and_multimodal_references_use_main_site_task_api() {
             }
             prompts.push(prompt);
         }
-        let body = json!({"type":kind,"input":{"prompts":prompts,"editor_mode":"normal","enhance":true},"settings":{"duration":5,"model_version":"viduq2-drama-std","sample_count":1,"codec":"h264","resolution":"720p","aspect_ratio":"16:9","schedule_mode":"normal"}});
+        let body = json!({"type":kind,"input":{"prompts":prompts,"editor_mode":"normal","enhance":false},"settings":{"duration":5,"model_version":"viduq2-drama-std","sample_count":1,"codec":"h264","resolution":"720p","aspect_ratio":"16:9","schedule_mode":"normal"}});
         let server = Mock::new(|_| {
             vec![Step::json("POST", "/vidu/v1/tasks", json!({"id":"wan-task"})).body(body)]
         });
@@ -3219,7 +3269,7 @@ fn extend_preflights_creation_and_upscale_uses_tool_endpoint() {
     let server = Mock::new(|_| {
         vec![
         get("/vidu/v1/creations/77/detail",json!({"creation":{"id":"77","type":"video","duration":5.056,"resolution":{"resolution":"1080p"}},"task":{"state":"success"}})),
-        Step::json("POST","/vidu/v1/tasks",json!({"id":"task_extend"})).body(json!({"type":"video2extend","input":{"prompts":[{"type":"video","content":"sscreation:?id=77","extend2video":{"from":0,"to":5}}],"editor_mode":"normal","enhance":true},"settings":{"duration":4,"model_version":"3.1","resolution":"1080p","sample_count":1,"transition":"extendspeed","schedule_mode":"normal"}})),
+        Step::json("POST","/vidu/v1/tasks",json!({"id":"task_extend"})).body(json!({"type":"video2extend","input":{"prompts":[{"type":"video","content":"sscreation:?id=77","extend2video":{"from":0,"to":5}}],"editor_mode":"normal","enhance":false},"settings":{"duration":4,"model_version":"3.1","resolution":"1080p","sample_count":1,"transition":"extendspeed","schedule_mode":"normal"}})),
         Step::json("POST","/vidu/v1/tasks/tool",json!({"id":"task_upscale"})).body(json!({"type":"upscale_image","input":{"creation_id":77},"settings":{"resolution":"2k"}}))]
     });
     assert_eq!(
@@ -3238,6 +3288,73 @@ fn extend_preflights_creation_and_upscale_uses_tool_endpoint() {
     );
     server.finish();
 }
+#[test]
+fn extend_enhancement_can_be_explicitly_enabled() {
+    let server = Mock::new(|_| {
+        vec![
+            get(
+                "/vidu/v1/creations/77/detail",
+                json!({
+                    "creation":{"id":"77","type":"video","duration":5,"resolution":{"resolution":"1080p"}},
+                    "task":{"state":"success"}
+                }),
+            ),
+            Step::json("POST", "/vidu/v1/tasks", json!({"id":"extended"})).check(|request| {
+                let body = request.json();
+                assert_eq!(body["type"], "video2extend");
+                assert_eq!(body["input"]["enhance"], true);
+                assert_eq!(body["input"]["prompts"][0]["content"], "sscreation:?id=77");
+            }),
+        ]
+    });
+    let args = [
+        "task",
+        "extend",
+        "--creation-id",
+        "77",
+        "--duration",
+        "4",
+        "--enhance",
+    ];
+    assert_eq!(envelope(&server.run(&args), true)["task_id"], "extended");
+    server.finish();
+}
+
+#[test]
+fn rerun_enhancement_is_opt_in_regardless_of_historical_setting() {
+    let prompt = " \t猫\r\nline two  \n";
+    for history in [None, Some(false), Some(true)] {
+        for enhance in [false, true] {
+            let server = Mock::new(|_| {
+                let mut input = json!({"prompts":[{"type":"text","content":prompt}]});
+                if let Some(history) = history {
+                    input["enhance"] = json!(history);
+                }
+                vec![
+                    get(
+                        "/vidu/v1/tasks/history",
+                        json!({"type":"text2video", "input":input,
+                        "settings":{"model_version":"3.2","duration":5,"resolution":"1080p","schedule_mode":"normal"}}),
+                    ),
+                    Step::json("POST", "/vidu/v1/tasks", json!({"id":"rerun"})).check(
+                        move |request| {
+                            let body = request.json();
+                            assert_eq!(body["input"]["enhance"], enhance);
+                            assert_eq!(body["input"]["prompts"][0]["content"], prompt);
+                        },
+                    ),
+                ]
+            });
+            let mut args = vec!["task", "rerun", "history"];
+            if enhance {
+                args.push("--enhance");
+            }
+            assert_eq!(envelope(&server.run(&args), true)["task_id"], "rerun");
+            server.finish();
+        }
+    }
+}
+
 #[test]
 fn rerun_six_supported_types_normalizes_legacy_codec_and_preserves_original_assets() {
     for kind in [
@@ -3545,7 +3662,7 @@ fn cloned_voice_creation_wait_list_update_and_personal_tts() {
         get("/vidu/v1/voices",json!({"voices":[{"voice_id":"voice_test"}],"next_page_token":"next"})).query(&[("pager.page_token","prev"),("pager.pagesz","10")]),
         Step::json("PUT","/vidu/v1/voices/voice_test",json!({})).body(json!({"voice":{"voice_id":"voice_test","name":"Renamed","description":"Personal"},"mask":"name,description"})),
         get("/credit/v1/claw-pass/status", json!({"has_pass": false})),
-        Step::json("POST","/vidu/v1/tasks",json!({"id":"task_tts"})).check(|r|{let b=r.json();assert_eq!(b["type"],"tts");assert_eq!(b["input"]["prompts"],json!([{"type":"text","content":"hello"}]));assert_eq!(b["settings"]["voice_id"],"voice_test");assert_eq!(b["settings"]["schedule_mode"],"normal");})]);
+        Step::json("POST","/vidu/v1/tasks",json!({"id":"task_tts"})).check(|r|{let b=r.json();assert_eq!(b["type"],"tts");assert_eq!(b["input"]["enhance"],true);assert_eq!(b["input"]["prompts"],json!([{"type":"text","content":"hello"}]));assert_eq!(b["settings"]["voice_id"],"voice_test");assert_eq!(b["settings"]["schedule_mode"],"normal");})]);
         steps
     });
     let audio = wav_fixture();
@@ -3766,8 +3883,66 @@ fn seedance_alias_uses_the_canonical_id_for_submit_cost_and_rerun() {
             "task",
             "rerun",
             "task_source",
-            "--model-version",
+            "--model",
             "seedance-2.5",
+        ]),
+        true,
+    );
+    server.finish();
+}
+
+#[test]
+fn literal_model_version_reaches_submit_quote_and_rerun_without_alias_resolution() {
+    let provider_id = "Future-model_v1.2";
+    let submit = || {
+        Step::json("POST", "/vidu/v1/tasks", json!({"id":"generated"})).check(move |request| {
+            let body = request.json();
+            assert_eq!(body["settings"]["model_version"], provider_id);
+            assert_eq!(body["settings"]["resolution"], "8k");
+            assert_eq!(body["settings"]["schedule_mode"], "normal");
+            assert_eq!(body["input"]["enhance"], false);
+        })
+    };
+    let server = Mock::new(|_| {
+        vec![
+            Step::json("GET", "/vidu/v1/tasks/credits", json!({"cost_credits":10})).query(&[
+                ("type", "text2video"),
+                ("settings.model_version", provider_id),
+                ("settings.duration", "5"),
+                ("settings.resolution", "8k"),
+                ("settings.sample_count", "1"),
+                ("settings.codec", "h265"),
+                ("settings.schedule_mode", "normal"),
+            ]),
+            submit(),
+            get(
+                "/vidu/v1/tasks/history",
+                json!({"type":"text2video",
+                "input":{"prompts":[{"type":"text","content":"original"}]},
+                "settings":{"model_version":"3.2","duration":5,"resolution":"1080p","schedule_mode":"normal"}}),
+            ),
+            submit(),
+        ]
+    });
+    let settings = [
+        "--type",
+        "t2v",
+        "--model-version",
+        provider_id,
+        "--duration",
+        "5",
+        "--resolution",
+        "8k",
+    ];
+    let mut args = vec!["task", "cost"];
+    args.extend(settings);
+    envelope(&server.run(&args), true);
+    let mut args = vec!["task", "submit", "--prompt", "original"];
+    args.extend(settings);
+    envelope(&server.run(&args), true);
+    envelope(
+        &server.run(&[
+            "task", "rerun", "history", "--model-version", provider_id, "--resolution", "8k",
         ]),
         true,
     );
@@ -3788,7 +3963,7 @@ fn expanded_models_use_the_expected_wire_settings() {
             None,
         ),
         (
-            "pixverse",
+            "pixverse-v7",
             "pixverse-v7",
             "character2video",
             5,
@@ -3798,7 +3973,7 @@ fn expanded_models_use_the_expected_wire_settings() {
             Some("vidu"),
         ),
         (
-            "kling-4",
+            "kling-4.0",
             "kling-4.0",
             "character2video",
             5,
@@ -3842,8 +4017,6 @@ fn expanded_models_use_the_expected_wire_settings() {
         ("sd-2.6-flash", "viduq4.1-drama-fast", "text2video", 5, "720p", "16:9", Some(true), Some("vidu")),
         ("kling-4.5", "kling-4.5", "img2video", 5, "1080p", "16:9", Some(false), Some("vidu")),
         ("kling-4.5", "kling-4.5", "text2video", 5, "1080p", "16:9", Some(false), Some("vidu")),
-        ("vidu-2.0", "2.0", "character2video", 4, "720p", "16:9", Some(false), Some("vidu")),
-        ("vidu-2.0", "2.0", "img2video", 4, "720p", "16:9", Some(false), Some("vidu")),
         ("nb-2-lite", "3.2_lite_m", "reference2image", 0, "1080p", "16:9", None, None),
         ("nb-2-lite", "3.2_lite_m", "text2image", 0, "1080p", "16:9", None, None),
         ("img-q1", "3.0", "reference2image", 0, "1080p", "16:9", None, None),

@@ -228,17 +228,18 @@ fn extend_body(
     duration: i64,
     transition: &str,
     source_duration: i64,
+    enhance: bool,
 ) -> Result<Value, String> {
     validate_extend_options(creation_id, duration, transition)?;
     if !(1..=i64::from(i32::MAX)).contains(&source_duration) {
         return Err("Source duration must be a positive 32-bit integer".into());
     }
     Ok(
-        json!({"type":"video2extend", "input":{"prompts":[{"type":"video", "content":format!("sscreation:?id={creation_id}"), "extend2video":{"from":0,"to":source_duration}}],"editor_mode":"normal","enhance":true},"settings":{"duration":duration,"model_version":"3.1","resolution":"1080p","sample_count":1,"transition":transition,"schedule_mode":"normal"}}),
+        json!({"type":"video2extend", "input":{"prompts":[{"type":"video", "content":format!("sscreation:?id={creation_id}"), "extend2video":{"from":0,"to":source_duration}}],"editor_mode":"normal","enhance":enhance},"settings":{"duration":duration,"model_version":"3.1","resolution":"1080p","sample_count":1,"transition":transition,"schedule_mode":"normal"}}),
     )
 }
 
-pub fn extend(creation_id: i64, duration: i64, transition: &str) -> Value {
+pub fn extend(creation_id: i64, duration: i64, transition: &str, enhance: bool) -> Value {
     validate_extend_options(creation_id, duration, transition).unwrap_or_else(|e| invalid(&e));
     // Detail performs the authenticated creation/task scope checks; the submit
     // service repeats ownership, resolution and subscription duration checks.
@@ -267,7 +268,7 @@ pub fn extend(creation_id: i64, duration: i64, transition: &str) -> Value {
             Some("task_extend_source"),
         )
     });
-    let body = extend_body(creation_id, duration, transition, source_duration)
+    let body = extend_body(creation_id, duration, transition, source_duration, enhance)
         .unwrap_or_else(|error| invalid(&error));
     submission(client::request_json(
         "POST",
@@ -357,6 +358,7 @@ fn normalize_model_override(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn rerun_body(
     raw: &Value,
     prompt: Option<&str>,
@@ -364,6 +366,7 @@ fn rerun_body(
     duration: Option<i64>,
     resolution: Option<&str>,
     with_audio: Option<bool>,
+    enhance: bool,
     image_output: &tasks::ImageOutputOptions,
 ) -> Result<Value, String> {
     let task_type = raw["type"].as_str().unwrap_or("");
@@ -416,18 +419,11 @@ fn rerun_body(
     }
     let mut input = subset(
         &raw["input"],
-        &[
-            "enhance",
-            "editor_mode",
-            "multi_image_boost",
-            "with_audio",
-            "lip_sync",
-        ],
+        &["editor_mode", "multi_image_boost", "with_audio", "lip_sync"],
     );
     input["prompts"] = json!(prompts);
-    if input.get("enhance").is_none() {
-        input["enhance"] = json!(true);
-    }
+    // A rerun is a new submission; do not inherit historical enhancement.
+    input["enhance"] = json!(enhance);
     if input.get("editor_mode").is_none() {
         input["editor_mode"] = json!("normal");
     }
@@ -524,6 +520,7 @@ pub fn rerun(
     task_id: &str,
     prompt: Option<&str>,
     prompt_path: Option<&str>,
+    enhance: bool,
     model: Option<&ModelSelection>,
     duration: Option<i64>,
     resolution: Option<&str>,
@@ -555,6 +552,7 @@ pub fn rerun(
         duration,
         resolution,
         with_audio,
+        enhance,
         image_output,
     )
     .unwrap_or_else(|e| invalid(&e));
@@ -948,23 +946,23 @@ mod tests {
     }
     #[test]
     fn extension_uses_video_prompt_and_no_clipping() {
-        let body = extend_body(123, 7, "extendpro", 5).unwrap();
+        let body = extend_body(123, 7, "extendpro", 5, false).unwrap();
         assert_eq!(body["input"]["prompts"][0]["content"], "sscreation:?id=123");
         assert_eq!(
             body["input"]["prompts"][0]["extend2video"],
             json!({"from":0,"to":5})
         );
         assert_eq!(body["settings"]["model_version"], "3.1");
-        assert!(extend_body(0, 1, "extendspeed", 5).is_err());
-        assert!(extend_body(1, 8, "extendspeed", 5).is_err());
-        assert!(extend_body(1, 1, "speed", 5).is_err());
+        assert!(extend_body(0, 1, "extendspeed", 5, false).is_err());
+        assert!(extend_body(1, 8, "extendspeed", 5, false).is_err());
+        assert!(extend_body(1, 1, "speed", 5, false).is_err());
     }
     #[test]
     fn source_duration_rounds_like_service_and_uses_full_creation() {
         for (duration, expected) in [(5.056, 5), (5.5, 6), (0.5, 1), (2147483647.0, 2147483647)] {
             let source_duration = source_creation_duration(&json!({"duration": duration})).unwrap();
             assert_eq!(source_duration, expected);
-            let body = extend_body(123, 1, "extendspeed", source_duration).unwrap();
+            let body = extend_body(123, 1, "extendspeed", source_duration, false).unwrap();
             assert_eq!(
                 body["input"]["prompts"][0]["extend2video"],
                 json!({"from": 0, "to": expected})
@@ -989,8 +987,8 @@ mod tests {
         ] {
             assert!(source_creation_duration(&json!({"duration": duration})).is_err());
         }
-        assert!(extend_body(123, 1, "extendspeed", 0).is_err());
-        assert!(extend_body(123, 1, "extendspeed", i64::MAX).is_err());
+        assert!(extend_body(123, 1, "extendspeed", 0, false).is_err());
+        assert!(extend_body(123, 1, "extendspeed", i64::MAX, false).is_err());
     }
 
     #[test]
@@ -1003,6 +1001,7 @@ mod tests {
             Some(6),
             Some("720p"),
             None,
+            false,
             &Default::default(),
         )
         .unwrap();
@@ -1026,14 +1025,26 @@ mod tests {
             None,
             None,
             None,
-            &Default::default()
+            false,
+            &Default::default(),
         )
         .is_err());
     }
     #[test]
     fn rerun_preserves_character_lip_sync_settings() {
         let raw = json!({"type":"character2video", "input":{"enhance":true,"lip_sync":true,"prompts":[{"type":"text","content":"hello"},{"type":"image","content":"ssupload:original"}]},"settings":{"model_version":"3.1","duration":5,"resolution":"1080p","model":"vidu","style":"historical_style","lip_sync":true}});
-        let body = rerun_body(&raw, None, None, None, None, None, &Default::default()).unwrap();
+        let body = rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default(),
+        )
+        .unwrap();
+        assert_eq!(body["input"]["enhance"], false);
         assert_eq!(body["input"]["lip_sync"], true);
         assert_eq!(body["settings"]["lip_sync"], true);
         assert_eq!(body["settings"]["model"], "vidu");
@@ -1042,7 +1053,17 @@ mod tests {
     #[test]
     fn rerun_preserves_legacy_anime_without_model_override() {
         let raw = json!({"type":"text2video","input":{"enhance":true,"prompts":[{"type":"text","content":"anime scene"}]},"settings":{"model":"vidu","model_version":"3.0","duration":5,"resolution":"1080p","style":"anime"}});
-        let body = rerun_body(&raw, None, None, None, None, None, &Default::default()).unwrap();
+        let body = rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default(),
+        )
+        .unwrap();
         assert_eq!(body["settings"]["style"], "anime");
         assert_eq!(body["settings"]["model"], "vidu");
     }
@@ -1057,6 +1078,7 @@ mod tests {
                 None,
                 None,
                 None,
+                false,
                 &Default::default(),
             )
             .unwrap();
@@ -1076,6 +1098,7 @@ mod tests {
             None,
             None,
             None,
+            false,
             &Default::default(),
         )
         .unwrap();
@@ -1087,6 +1110,7 @@ mod tests {
             None,
             None,
             None,
+            false,
             &Default::default(),
         )
         .unwrap();
@@ -1103,6 +1127,7 @@ mod tests {
             None,
             None,
             None,
+            false,
             &Default::default(),
         )
         .unwrap();
@@ -1120,7 +1145,17 @@ mod tests {
             "settings":{"model_version":"3.4", "duration":5, "resolution":"720p",
                 "sample_count":0, "transition":"pro", "schedule_mode":"unspecified"}
         });
-        let body = rerun_body(&raw, None, None, None, None, None, &Default::default()).unwrap();
+        let body = rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default(),
+        )
+        .unwrap();
         assert_eq!(body["input"]["prompts"], raw["input"]["prompts"]);
         assert_eq!(body["settings"]["sample_count"], 1);
         assert_eq!(body["settings"]["schedule_mode"], "normal");
@@ -1129,7 +1164,17 @@ mod tests {
             .as_array_mut()
             .unwrap()
             .push(json!({"type":"image", "content":"ssupload:?id=16"}));
-        assert!(rerun_body(&raw, None, None, None, None, None, &Default::default()).is_err());
+        assert!(rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default()
+        )
+        .is_err());
     }
 
     #[test]
@@ -1141,12 +1186,32 @@ mod tests {
                 {"type":"image", "content":"ssupload:?id=1"}]},
             "settings":{"model_version":"3.4", "duration":5, "resolution":"720p"}
         });
-        let body = rerun_body(&raw, None, None, None, None, None, &Default::default()).unwrap();
+        let body = rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default(),
+        )
+        .unwrap();
         assert_eq!(body["input"]["prompts"], raw["input"]["prompts"]);
         raw["input"]["prompts"] = json!([
             {"type":"image", "content":"ssupload:?id=1"}
         ]);
-        assert!(rerun_body(&raw, None, None, None, None, None, &Default::default()).is_ok());
+        assert!(rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default()
+        )
+        .is_ok());
     }
 
     #[test]
@@ -1164,7 +1229,8 @@ mod tests {
             None,
             None,
             None,
-            &Default::default()
+            false,
+            &Default::default(),
         )
         .is_ok());
         let long_prompt = "猫".repeat(20_001);
@@ -1175,6 +1241,7 @@ mod tests {
             None,
             None,
             None,
+            false,
             &Default::default(),
         )
         .unwrap();
@@ -1186,14 +1253,35 @@ mod tests {
             None,
             None,
             None,
-            &Default::default()
+            false,
+            &Default::default(),
         )
         .is_err());
         raw["settings"]["model_version"] = json!(validators::DRAMA_MODEL_VERSION);
         raw["settings"]["sample_count"] = json!(4);
-        assert!(rerun_body(&raw, None, None, None, None, None, &Default::default()).is_ok());
+        assert!(rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default()
+        )
+        .is_ok());
         raw["settings"]["sample_count"] = json!(5);
-        assert!(rerun_body(&raw, None, None, None, None, None, &Default::default()).is_err());
+        assert!(rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default()
+        )
+        .is_err());
     }
 
     #[test]
@@ -1203,19 +1291,46 @@ mod tests {
             "settings":{"model_version":"3.2", "duration":5,
                 "resolution":"1080p", "codec":"unspecified"}
         });
-        let body = rerun_body(&raw, None, None, None, None, None, &Default::default()).unwrap();
+        let body = rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default(),
+        )
+        .unwrap();
         assert!(body["settings"].get("codec").is_none());
         for codec in validators::CODECS {
             raw["settings"]["codec"] = json!(codec);
-            let body = rerun_body(&raw, None, None, None, None, None, &Default::default()).unwrap();
+            let body = rerun_body(
+                &raw,
+                None,
+                None,
+                None,
+                None,
+                None,
+                false,
+                &Default::default(),
+            )
+            .unwrap();
             assert_eq!(body["settings"]["codec"], *codec);
         }
         raw["settings"]["codec"] = json!("unsupported");
-        assert!(
-            rerun_body(&raw, None, None, None, None, None, &Default::default())
-                .unwrap_err()
-                .contains("Invalid codec")
-        );
+        assert!(rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default()
+        )
+        .unwrap_err()
+        .contains("Invalid codec"));
     }
 
     #[test]
@@ -1225,7 +1340,17 @@ mod tests {
             "settings":{"model_version":"3.2_image_2_5_fast", "duration":5,
                 "resolution":"1080p", "aspect_ratio":"9:21", "sample_count":0}
         });
-        let body = rerun_body(&raw, None, None, None, None, None, &Default::default()).unwrap();
+        let body = rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default(),
+        )
+        .unwrap();
         assert_eq!(body["settings"]["duration"], 0);
         assert_eq!(body["settings"]["aspect_ratio"], "9:21");
         assert_eq!(body["settings"]["sample_count"], 1);
@@ -1234,7 +1359,17 @@ mod tests {
             "settings":{"model_version":validators::DRAMA_MODEL_VERSION,
                 "duration":0, "resolution":"", "aspect_ratio":"", "sample_count":0}
         });
-        let body = rerun_body(&raw, None, None, None, None, None, &Default::default()).unwrap();
+        let body = rerun_body(
+            &raw,
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &Default::default(),
+        )
+        .unwrap();
         assert_eq!(body["settings"]["duration"], 5);
         assert_eq!(body["settings"]["resolution"], "720p");
         assert_eq!(body["settings"]["aspect_ratio"], "16:9");

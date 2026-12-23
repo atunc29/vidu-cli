@@ -13,7 +13,7 @@ const SAMPLE_COUNT_HELP: &str = "Positive sample count. Drama, Wan 3, and HappyW
 
 // Share membership wording across submit, cost, and rerun so model help stays consistent.
 const MODEL_VERSION_HELP: &str = concat!(
-    "Model version (per-type compatibility enforced after parse; 3.4 = Q4). ",
+    "Catalogued model name, alias, or ID (use --model-version for a literal provider ID). ",
     "Membership duration limits for video tasks: 3.1 / 3.1_pro require membership above 5s (max 8s); ",
     "3.2 (Q3) / 3.4 (Q4) require membership above 10s (max 16s). ",
     "Member features requiring active membership entitlements: 3.2_a (Seedance 2.0), ",
@@ -138,10 +138,10 @@ enum TaskAction {
     ///   Aspect Ratio: positive w:h or auto; 3.1 requires 1:10 to 10:1; Image 2.5 includes 3:2/2:3/21:9/9:21
     ///
     /// TYPE: text2video
-    ///   Models: 3.0, 3.1, 3.2, 3.2_a, viduq3.1-drama-std
-    ///   Duration: 3.0→5s, 3.1→2-8s, 3.2→1-16s, 3.2_a→-1/4-15s, Drama→4-30s (default 5)
-    ///   Resolution: 1080p; SD: 480p/720p/1080p; Drama→480p/720p/1080p (default 720p)
-    ///   Aspect Ratio: Vidu positive w:h; SD2.0 uses 16:9/9:16/1:1/4:3/3:4/21:9/adaptive; Drama uses the five standard ratios
+    ///   Models: 3.0, 3.1, 3.2, 3.2_a, 3.4 (Q4, normal/nopeak), viduq3.1-drama-std
+    ///   Duration: 3.0→5s, 3.1→2-8s, 3.2→1-16s, 3.2_a→-1/4-15s, Q4→4-15s, Drama→4-30s (default 5)
+    ///   Resolution: 1080p; SD: 480p/720p/1080p; Q4: 720p/1080p/2k/4k; Drama→480p/720p/1080p (default 720p)
+    ///   Aspect Ratio: Vidu positive w:h; SD2.0 uses 16:9/9:16/1:1/4:3/3:4/21:9/adaptive; Q4 and Drama use the five standard ratios
     ///   Transition: known values are forwarded; pro/speed select 3.2 variants
     ///
     /// TYPE: img2video
@@ -219,6 +219,11 @@ enum TaskAction {
             help = "Read the prompt from a UTF-8 file (≤1MiB). Ignored if --prompt is also set."
         )]
         prompt_path: Option<String>,
+        #[arg(
+            long,
+            help = "Opt in to server-side prompt enhancement (off by default)."
+        )]
+        enhance: bool,
         #[arg(long = "image", action = clap::ArgAction::Append, help = "Image input (local path, URL, or ssupload:?id=xxx). Repeatable.")]
         images: Vec<String>,
         #[arg(long = "material", action = clap::ArgAction::Append, help = "Material reference (format: name:id:version). Repeatable.")]
@@ -243,14 +248,16 @@ enum TaskAction {
         #[arg(
             long,
             allow_negative_numbers = true,
-            help = "Video duration: 3.0(5), 3.1(2-8), 3.1_pro(-1/2-8), 3.2(1-16; pro_ad 3-16), 3.2_a(-1/4-15), Q4 img2video(3-16)/character2video(1-16), Drama(4-30, default 5), Wan 3(2-30, input + output ≤30, default 5), HappyWan(2-45, default 5). Ignored for images. Video membership limits: 3.1/3.1_pro above 5s; Q3/Q4 above 10s."
+            help = "Video duration: 3.0(5), 3.1(2-8), 3.1_pro(-1/2-8), 3.2(1-16; pro_ad 3-16), 3.2_a(-1/4-15), Q4 text2video(4-15)/img2video(3-16)/character2video(1-16), Drama(4-30, default 5), Wan 3(2-30, input + output ≤30, default 5), HappyWan(2-45, default 5). Ignored for images. Video membership limits: 3.1/3.1_pro above 5s; Q3/Q4 above 10s."
         )]
         duration: Option<i64>,
-        #[arg(long,
-            visible_alias = "model", ignore_case = true,
-            value_parser = model_names::parser(), hide_possible_values = true,
-            help = MODEL_VERSION_HELP)]
-        model_version: model_names::ModelSelection,
+        #[arg(long = "model", ignore_case = true, required_unless_present = "raw_model_version",
+            conflicts_with = "raw_model_version", value_parser = model_names::parser(),
+            hide_possible_values = true, help = MODEL_VERSION_HELP)]
+        model_version: Option<model_names::ModelSelection>,
+        #[arg(long = "model-version", value_parser = model_names::raw_parser(),
+            help = "Literal provider model ID (case-sensitive; not translated as a model alias).")]
+        raw_model_version: Option<model_names::ModelSelection>,
         #[arg(long,
             value_parser = validators::parse_aspect_ratio,
             help = "Aspect ratio (validated per model): images accept positive w:h or auto, 3.1 within 1:10 to 10:1; Image 2.5 includes 3:2/2:3/21:9/9:21; ordinary Vidu videos accept positive w:h; SD/Wan use their own ratio sets, including 21:9/adaptive")]
@@ -259,9 +266,10 @@ enum TaskAction {
             value_parser = PossibleValuesParser::new(validators::TRANSITIONS),
             help = "Transition forwarded unchanged for backend trials, entitlement and pricing. img2video 3.0/3.1/3.2 and character2video 3.2 require a value; headtailimg2video allows omission. creative/stable select Q1 variants, pro/speed select Q2/Q3 variants, and pro_ad selects Q3 reference marketing mode. Q4 clears it later; Drama/Wan generation does not use it.")]
         transition: Option<String>,
-        #[arg(long,
-            value_parser = PossibleValuesParser::new(validators::RESOLUTIONS),
-            help = "Resolution: required for legacy submit models; Drama, Wan 3, and HappyWan default to 720p (480p/720p/1080p); Q4 supports 540p/720p/1080p/2k/4k")]
+        #[arg(
+            long,
+            help = "Resolution: required for legacy submit models; Drama, Wan 3, and HappyWan default to 720p (480p/720p/1080p); Q4 supports 540p/720p/1080p/2k/4k"
+        )]
         resolution: Option<String>,
         #[arg(long, default_value = "1", value_parser = clap::value_parser!(i64).range(1..), help = SAMPLE_COUNT_HELP)]
         sample_count: i64,
@@ -272,7 +280,7 @@ enum TaskAction {
         movement_amplitude: String,
         #[arg(long,
             value_parser = PossibleValuesParser::new(validators::SCHEDULE_MODES),
-            help = "Q4 defaults to normal, allows nopeak subject to server rules, and rejects claw_pass; SD rejects nopeak; Drama, Wan 3, and HappyWan support only normal credits. Other models auto-detect pass status if omitted.")]
+            help = "Q4 defaults to normal, allows nopeak subject to server rules, and rejects claw_pass; SD rejects nopeak; Drama, Wan 3, and HappyWan support only normal credits. Unlisted provider IDs default to normal. Other catalogued models auto-detect pass status if omitted.")]
         schedule_mode: Option<String>,
         #[command(flatten)]
         submission: SubmissionOptions,
@@ -324,6 +332,11 @@ enum TaskAction {
         duration: i64,
         #[arg(long, default_value = "extendspeed", value_parser = ["extendspeed", "extendpro"])]
         transition: String,
+        #[arg(
+            long,
+            help = "Opt in to server-side prompt enhancement (off by default)."
+        )]
+        enhance: bool,
         #[command(flatten)]
         submission: SubmissionOptions,
     },
@@ -344,15 +357,24 @@ enum TaskAction {
         prompt: Option<String>,
         #[arg(long = "prompt-path", alias = "prompt-file")]
         prompt_path: Option<String>,
-        #[arg(long = "model-version", visible_alias = "model", ignore_case = true, value_parser = model_names::parser(), hide_possible_values = true, help = MODEL_VERSION_HELP)]
+        #[arg(
+            long,
+            help = "Opt in to server-side prompt enhancement for the new task, regardless of history."
+        )]
+        enhance: bool,
+        #[arg(long, ignore_case = true, conflicts_with = "raw_model_version",
+            value_parser = model_names::parser(), hide_possible_values = true, help = MODEL_VERSION_HELP)]
         model: Option<model_names::ModelSelection>,
+        #[arg(long = "model-version", value_parser = model_names::raw_parser(),
+            help = "Literal provider model ID (case-sensitive; not translated as a model alias).")]
+        raw_model_version: Option<model_names::ModelSelection>,
         #[arg(
             long,
             allow_negative_numbers = true,
             help = "Override video duration. Membership required above 5s for 3.1/3.1_pro (max 8s), above 10s for 3.2 (Q3)/3.4 (Q4) (max 16s). Ignored for images."
         )]
         duration: Option<i64>,
-        #[arg(long, value_parser = PossibleValuesParser::new(validators::RESOLUTIONS))]
+        #[arg(long)]
         resolution: Option<String>,
         #[command(flatten)]
         audio_output: OutputAudioOptions,
@@ -503,11 +525,13 @@ enum TaskAction {
             value_parser = validators::parse_task_type,
             help = "Task type: t2v (text2video), i2v (img2video), f2f (headtailimg2video), r2v (character2video), t2i (text2image), r2i (reference2image, also img2image)")]
         task_type: String,
-        #[arg(long,
-            visible_alias = "model", ignore_case = true,
-            value_parser = model_names::parser(), hide_possible_values = true,
-            help = MODEL_VERSION_HELP)]
-        model_version: model_names::ModelSelection,
+        #[arg(long = "model", ignore_case = true, required_unless_present = "raw_model_version",
+            conflicts_with = "raw_model_version", value_parser = model_names::parser(),
+            hide_possible_values = true, help = MODEL_VERSION_HELP)]
+        model_version: Option<model_names::ModelSelection>,
+        #[arg(long = "model-version", value_parser = model_names::raw_parser(),
+            help = "Literal provider model ID (case-sensitive; not translated as a model alias).")]
+        raw_model_version: Option<model_names::ModelSelection>,
         #[command(flatten)]
         audio_output: OutputAudioOptions,
         #[command(flatten)]
@@ -524,9 +548,10 @@ enum TaskAction {
             help = "Total reference video duration in milliseconds for a HappyWan quote. Omit for image/audio-only references."
         )]
         reference_video_duration_ms: Option<i64>,
-        #[arg(long,
-            value_parser = PossibleValuesParser::new(validators::RESOLUTIONS),
-            help = "Resolution. Defaults to 1080p for legacy models and 720p for Drama, Wan 3, and HappyWan.")]
+        #[arg(
+            long,
+            help = "Resolution. Defaults to 1080p for legacy models and 720p for Drama, Wan 3, and HappyWan."
+        )]
         resolution: Option<String>,
         #[arg(long,
             value_parser = validators::parse_aspect_ratio)]
@@ -541,7 +566,7 @@ enum TaskAction {
         codec: String,
         #[arg(long,
             value_parser = PossibleValuesParser::new(validators::SCHEDULE_MODES),
-            help = "Q4 defaults to normal, allows nopeak subject to server rules, and rejects claw_pass; SD rejects nopeak; Drama, Wan 3, and HappyWan support only normal credits. Other models auto-detect pass status if omitted.")]
+            help = "Q4 defaults to normal, allows nopeak subject to server rules, and rejects claw_pass; SD rejects nopeak; Drama, Wan 3, and HappyWan support only normal credits. Unlisted provider IDs default to normal. Other catalogued models auto-detect pass status if omitted.")]
         schedule_mode: Option<String>,
         #[arg(long, action = clap::ArgAction::Set, value_name = "BOOL", help = "Off-peak mode choice: true uses credits to accelerate; false uses low speed. Omit to use the shared account preference; a new account must confirm first.")]
         nopeak_accelerated: Option<bool>,
@@ -822,6 +847,7 @@ fn main() -> ExitCode {
                 task_type,
                 prompt,
                 prompt_path,
+                enhance,
                 images,
                 materials,
                 audios,
@@ -832,6 +858,7 @@ fn main() -> ExitCode {
                 videos,
                 duration,
                 model_version,
+                raw_model_version,
                 aspect_ratio,
                 transition,
                 resolution,
@@ -845,12 +872,19 @@ fn main() -> ExitCode {
                     &task_type,
                     prompt.as_deref(),
                     prompt_path.as_deref(),
+                    enhance,
                     &images,
                     &materials,
                     &audios,
                     &videos,
                     duration,
-                    resolve_cli_model(&model_version, &task_type),
+                    resolve_cli_model(
+                        model_version
+                            .as_ref()
+                            .or(raw_model_version.as_ref())
+                            .expect("Clap requires --model or --model-version"),
+                        &task_type,
+                    ),
                     aspect_ratio.as_deref(),
                     transition.as_deref(),
                     resolution.as_deref(),
@@ -908,11 +942,13 @@ fn main() -> ExitCode {
                 creation_id,
                 duration,
                 transition,
+                enhance,
                 submission,
             } => submission.finish(commands::task_ops::extend(
                 creation_id,
                 duration,
                 &transition,
+                enhance,
             )),
             TaskAction::Upscale { input, submission } => {
                 submission.finish(commands::upscale::submit(
@@ -937,7 +973,9 @@ fn main() -> ExitCode {
                 task_id,
                 prompt,
                 prompt_path,
+                enhance,
                 model,
+                raw_model_version,
                 duration,
                 resolution,
                 audio_output,
@@ -949,7 +987,8 @@ fn main() -> ExitCode {
                 &task_id,
                 prompt.as_deref(),
                 prompt_path.as_deref(),
-                model.as_ref(),
+                enhance,
+                model.as_ref().or(raw_model_version.as_ref()),
                 duration,
                 resolution.as_deref(),
                 audio_output.with_audio,
@@ -1032,6 +1071,7 @@ fn main() -> ExitCode {
             TaskAction::Cost {
                 task_type,
                 model_version,
+                raw_model_version,
                 audio_output,
                 image_output,
                 nopeak_accelerated,
@@ -1046,7 +1086,13 @@ fn main() -> ExitCode {
             } => {
                 commands::tasks::query_credits(
                     &task_type,
-                    resolve_cli_model(&model_version, &task_type),
+                    resolve_cli_model(
+                        model_version
+                            .as_ref()
+                            .or(raw_model_version.as_ref())
+                            .expect("Clap requires --model or --model-version"),
+                        &task_type,
+                    ),
                     duration,
                     resolution.as_deref(),
                     aspect_ratio.as_deref(),
@@ -1422,6 +1468,22 @@ mod tests {
     #[test]
     fn clap_definition_is_valid() {
         Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn model_selectors_conflict_and_only_rerun_can_omit_both() {
+        for action in ["submit", "cost", "rerun"] {
+            let mut args = vec!["vidu-cli", "task", action];
+            if action == "rerun" {
+                args.push("history");
+            } else {
+                args.extend(["--type", "t2v"]);
+            }
+            assert_eq!(Cli::try_parse_from(&args).is_ok(), action == "rerun");
+            args.extend(["--model", "q3", "--model-version", "3.2"]);
+            assert!(matches!(Cli::try_parse_from(args),
+                Err(error) if error.kind() == clap::error::ErrorKind::ArgumentConflict));
+        }
     }
 
     #[test]

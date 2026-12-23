@@ -202,6 +202,7 @@ fn build_submit_body(
     movement_amplitude: &str,
     schedule_mode: Option<&str>,
     with_audio: Option<bool>,
+    enhance: bool,
     image_output: &ImageOutputOptions,
 ) -> Value {
     let mut body = json!({
@@ -209,7 +210,7 @@ fn build_submit_body(
         "input": {
             "prompts": prompts,
             "editor_mode": "normal",
-            "enhance": true
+            "enhance": enhance
         },
         "settings": {
             "duration": duration,
@@ -709,6 +710,7 @@ pub fn submit(
     task_type: &str,
     prompt: Option<&str>,
     prompt_path: Option<&str>,
+    enhance: bool,
     images: &[String],
     materials: &[String],
     audios: &[String],
@@ -768,6 +770,7 @@ pub fn submit(
         movement_amplitude,
         preferred_schedule.as_deref(),
         with_audio,
+        enhance,
         image_output,
     );
     let preflight_error = validators::validate_task_body(&preflight_body);
@@ -886,6 +889,7 @@ pub fn submit(
         movement_amplitude,
         Some(&schedule_mode),
         with_audio,
+        enhance,
         image_output,
     );
 
@@ -2310,6 +2314,7 @@ pub fn query_credits(
         "auto",
         preferred_schedule.as_deref(),
         with_audio,
+        false,
         image_output,
     );
     let err = validators::validate_generation_settings(task_type, &quote_body["settings"]);
@@ -2615,6 +2620,7 @@ mod tests {
             "auto",
             Some("normal"),
             None,
+            false,
             &ImageOutputOptions::default(),
         );
         assert_eq!(body["settings"]["transition"], "pro");
@@ -2651,6 +2657,7 @@ mod tests {
                 "auto",
                 Some("normal"),
                 None,
+                false,
                 &ImageOutputOptions::default(),
             );
             assert_eq!(validators::validate_task_body(&body).is_empty(), valid);
@@ -2670,6 +2677,7 @@ mod tests {
             "auto",
             Some("normal"),
             None,
+            false,
             &ImageOutputOptions::default(),
         );
         assert!(!validators::validate_task_body(&body).is_empty());
@@ -2969,6 +2977,7 @@ mod tests {
             "auto",
             Some("normal"),
             None,
+            false,
             &ImageOutputOptions::default(),
         );
         assert_eq!(body["settings"]["duration"], 5);
@@ -3004,6 +3013,7 @@ mod tests {
             "auto",
             Some("normal"),
             None,
+            false,
             &ImageOutputOptions::default(),
         );
 
@@ -3400,7 +3410,7 @@ mod tests {
     fn resolve_prompt_inputs_reads_file_when_only_path_given() {
         let path = write_tmp("only_path.txt", b"from file\n");
         let out = resolve_prompt_inputs(None, Some(path.to_str().unwrap()));
-        assert_eq!(out.as_deref(), Some("from file"));
+        assert_eq!(out.as_deref(), Some("from file\n"));
     }
 
     #[test]
