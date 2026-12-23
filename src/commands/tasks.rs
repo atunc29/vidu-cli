@@ -2688,7 +2688,7 @@ mod tests {
     fn pro_accepts_low_frame_rate_reference_without_geometry_rules() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/hevc_640x360_rotated.mp4"
+            "/src/testdata/hevc_640x360_rotated.mp4"
         )
         .to_string();
         // The fixture is 640x360 at 1 FPS; the legacy Pro route has no FPS constraint.
@@ -2835,7 +2835,7 @@ mod tests {
             &path,
             include_bytes!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/tests/fixtures/hevc_640x360_rotated.mp4"
+                "/src/testdata/hevc_640x360_rotated.mp4"
             )),
         )
         .unwrap();
