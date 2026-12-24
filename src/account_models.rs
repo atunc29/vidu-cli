@@ -1,25 +1,15 @@
-//! Model-specific settings shared by submit, cost and rerun.
+//! Additional fork image profiles shared by submit, cost and rerun.
 
 use serde_json::Value;
 
 pub const NANO_BANANA_21: &str = "3.2_fast_m_2_1";
-pub const PIXVERSE_V7: &str = "pixverse-v7";
-pub const KLING_4: &str = "kling-4.0";
-pub const MAGI_2: &str = "magi-2";
-pub const Q4_1_DRAMA: &str = "viduq4.1-drama-std";
-pub const SEEDANCE_26_FLASH: &str = "viduq4.1-drama-fast";
-pub const KLING_45: &str = "kling-4.5";
 pub const NANO_BANANA_LITE: &str = "3.2_lite_m";
 
-const VIDEO: &[&str] = &["text2video", "img2video", "character2video"];
 const IMAGE: &[&str] = &["text2image", "reference2image"];
 const STANDARD: &[&str] = &["16:9", "9:16", "1:1", "4:3", "3:4"];
-const WIDE: &[&str] = &["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"];
-const ADAPTIVE: &[&str] = &["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"];
 
 pub struct AccountModel {
     pub task_types: &'static [&'static str],
-    pub video_audio: Option<bool>,
     durations: (i64, i64),
     resolutions: &'static [&'static str],
     ratios: &'static [&'static str],
@@ -73,12 +63,6 @@ mod tests {
     #[test]
     fn settings_cover_ranges_without_allowing_invalid_values() {
         for (id, task, duration, resolution, ratio) in [
-            (Q4_1_DRAMA, "text2video", 5, "4k", "3:4"),
-            (SEEDANCE_26_FLASH, "img2video", 30, "1080p", "9:16"),
-            (PIXVERSE_V7, "text2video", 60, "2k", "21:9"),
-            (KLING_4, "text2video", 30, "4k", "adaptive"),
-            (KLING_45, "text2video", 45, "1080p", "adaptive"),
-            (MAGI_2, "character2video", 30, "1080p", "21:9"),
             (NANO_BANANA_21, "text2image", 0, "4k", "16:9"),
             (NANO_BANANA_LITE, "reference2image", 0, "1080p", "4:3"),
         ] {
@@ -108,65 +92,16 @@ mod tests {
 }
 
 pub fn get(id: &str) -> Option<AccountModel> {
-    let (task_types, video_audio, durations, resolutions, ratios, max_samples): (
-        &[_],
-        _,
-        _,
-        &[_],
-        &[_],
-        _,
-    ) = match id {
-        NANO_BANANA_21 => (IMAGE, None, (0, 0), &["1080p", "2k", "4k"], STANDARD, 4),
-        NANO_BANANA_LITE => (IMAGE, None, (0, 0), &["1080p"], STANDARD, 4),
-        PIXVERSE_V7 => (
-            VIDEO,
-            Some(true),
-            (3, 60),
-            &["480p", "720p", "1080p", "2k"],
-            WIDE,
-            1,
-        ),
-        KLING_4 => (
-            VIDEO,
-            Some(false),
-            (3, 30),
-            &["720p", "1080p", "4k"],
-            ADAPTIVE,
-            1,
-        ),
-        KLING_45 => (
-            &["img2video", "text2video"],
-            Some(false),
-            (3, 45),
-            &["1080p"],
-            ADAPTIVE,
-            1,
-        ),
-        MAGI_2 => (
-            &["character2video"],
-            Some(false),
-            (4, 30),
-            &["1080p"],
-            WIDE,
-            1,
-        ),
-        Q4_1_DRAMA => (
-            VIDEO,
-            Some(true),
-            (4, 30),
-            &["720p", "1080p", "4k"],
-            STANDARD,
-            4,
-        ),
-        SEEDANCE_26_FLASH => (VIDEO, Some(true), (4, 30), &["720p", "1080p"], STANDARD, 4),
+    let (durations, resolutions, max_samples): (_, &[_], _) = match id {
+        NANO_BANANA_21 => ((0, 0), &["1080p", "2k", "4k"], 4),
+        NANO_BANANA_LITE => ((0, 0), &["1080p"], 4),
         _ => return None,
     };
     Some(AccountModel {
-        task_types,
-        video_audio,
+        task_types: IMAGE,
         durations,
         resolutions,
-        ratios,
+        ratios: STANDARD,
         max_samples,
     })
 }

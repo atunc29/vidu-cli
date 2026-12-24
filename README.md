@@ -60,13 +60,13 @@ Vidu 2.0 (`2.0`) is retired for submit, cost and rerun. You can still inspect hi
 | T2V, I2V, R2V | Vidu Q4 | `vidu-q4`, `q4` | `3.4` |
 | T2V, I2V, F2F, R2V | Seedance 2 | `seedance-2`, `sd-2` | `3.2_a` |
 | T2V, R2V | Seedance 2.5 | `seedance-2.5`, `sd-2.5` | `viduq3.1-drama-std` |
-| T2V, I2V, R2V | Seedance 2.6 | `seedance-2.6`, `sd-2.6` | `viduq4.1-drama-std` |
-| T2V, I2V, R2V | Seedance 2.6 Flash | `seedance-2.6-flash`, `sd-2.6-flash` | `viduq4.1-drama-fast` |
+| T2V, I2V, F2F, R2V | Seedance 2.6 | `seedance-2.6`, `sd-2.6` | `viduq4.1-drama-std` |
+| T2V, I2V, F2F, R2V | Seedance 2.6 Flash | `seedance-2.6-flash`, `sd-2.6-flash` | `viduq4.1-drama-fast` |
 | T2V, I2V, F2F, R2V | Wan 3 | `wan-3` | `viduq2-drama-std` |
 | R2V | HappyWan | `happywan` | `happywan` |
 | T2V, I2V, R2V | PixVerse V7 | `pixverse-v7` | `pixverse-v7` |
-| T2V, I2V, R2V | Kling 4.0 | `kling-4.0` | `kling-4.0` |
-| T2V, I2V | Kling 4.5 | `kling-4.5` | `kling-4.5` |
+| T2V, I2V, F2F, R2V | Kling 4.0 | `kling-4.0` | `kling-4.0` |
+| T2V, I2V, F2F | Kling 4.5 | `kling-4.5` | `kling-4.5` |
 | R2V | MAGI-2 | `magi-2` | `magi-2` |
 
 ### Image models

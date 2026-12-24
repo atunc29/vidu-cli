@@ -317,6 +317,7 @@ fn normalize_model_override(
         && new_model != "3.4"
         && new_model != validators::DRAMA_MODEL_VERSION
         && new_model != validators::WAN_MODEL_VERSION
+        && !validators::has_member_video_profile(new_model)
         && (["img2video", "headtailimg2video"].contains(&task_type)
             || (["text2video", "character2video"].contains(&task_type) && new_model == "3.2"));
     if !accepts_transition {
@@ -341,8 +342,8 @@ fn normalize_model_override(
     if new_model == "3.0" && settings["style"].as_str().unwrap_or("").is_empty() {
         settings["style"] = json!("general");
     }
-    if account_models::get(new_model).is_some() {
-        // Never convert a non-normal or unidentified history schedule into paid credits.
+    if account_models::get(new_model).is_some() || validators::has_member_video_profile(new_model) {
+        // Do not convert an explicit non-normal history schedule to paid credits.
         validators::preferred_schedule_mode(Some(new_model), settings["schedule_mode"].as_str())?;
     } else if validators::preferred_schedule_mode(
         Some(new_model),
@@ -421,7 +422,6 @@ fn rerun_body(
         &raw["input"],
         &["editor_mode", "multi_image_boost", "with_audio", "lip_sync"],
     );
-    input["prompts"] = json!(prompts);
     // A rerun is a new submission; do not inherit historical enhancement.
     input["enhance"] = json!(enhance);
     if input.get("editor_mode").is_none() {
@@ -493,20 +493,23 @@ fn rerun_body(
         settings["schedule_mode"] = json!("normal");
     }
     image_output.apply(&mut settings);
-    if account_models::get(settings["model_version"].as_str().unwrap_or(""))
-        .is_some_and(|entry| entry.video_audio.is_some())
-    {
-        settings["model"] = json!("vidu");
-    }
     tasks::normalize_generation_settings(task_type, &mut settings);
-    let schedule = validators::preferred_schedule_mode(
-        settings["model_version"].as_str(),
-        settings["schedule_mode"].as_str(),
-    )?;
+    let model = settings["model_version"].as_str();
+    if model.is_some_and(|model| validators::video_prompt_is_optional(task_type, model)) {
+        prompts.retain(|prompt| {
+            prompt["type"] != "text"
+                || prompt["content"]
+                    .as_str()
+                    .is_some_and(|content| !content.trim().is_empty())
+        });
+    }
+    input["prompts"] = json!(prompts);
+    let schedule = validators::preferred_schedule_mode(model, settings["schedule_mode"].as_str())?;
     if let Some(schedule) = schedule {
         settings["schedule_mode"] = json!(schedule);
     }
-    let body = json!({"type":task_type,"input":input,"settings":settings});
+    let mut body = json!({"type":task_type,"input":input,"settings":settings});
+    tasks::normalize_video_audio(&mut body);
     let error = validators::validate_task_body(&body);
     if !error.is_empty() {
         return Err(error);
@@ -989,6 +992,57 @@ mod tests {
         }
         assert!(extend_body(123, 1, "extendspeed", 0, false).is_err());
         assert!(extend_body(123, 1, "extendspeed", i64::MAX, false).is_err());
+    }
+
+    #[test]
+    fn member_video_rerun_cleans_optional_prompt_without_changing_frames_or_billing() {
+        let mut history = json!({
+            "type":"headtailimg2video",
+            "input":{"enhance":true,"with_audio":false,"prompts":[
+                {"type":"text","content":"  \n"},
+                {"type":"image","content":"ssupload:?id=21"},
+                {"type":"image","content":"ssupload:?id=22"}
+            ]},
+            "settings":{"model_version":validators::SEEDANCE_26_FLASH_MODEL_VERSION,
+                "aspect_ratio":"1:1","with_audio":false,"sample_count":0}
+        });
+        let rerun = |history: &Value, model, enhance| {
+            rerun_body(
+                history,
+                None,
+                model,
+                None,
+                None,
+                Some(false),
+                enhance,
+                &Default::default(),
+            )
+        };
+        let body = rerun(&history, None, false).unwrap();
+        assert_eq!(
+            body["input"]["prompts"],
+            json!([
+                {"type":"image","content":"ssupload:?id=21"},
+                {"type":"image","content":"ssupload:?id=22"}
+            ])
+        );
+        assert_eq!(body["input"]["enhance"], false);
+        assert_eq!(body["input"]["with_audio"], true);
+        assert_eq!(body["settings"]["with_audio"], true);
+        assert_eq!(body["settings"]["duration"], 5);
+        assert_eq!(body["settings"]["resolution"], "720p");
+        assert_eq!(body["settings"]["schedule_mode"], "normal");
+        assert!(body["settings"].get("aspect_ratio").is_none());
+        assert_eq!(
+            rerun(&history, None, true).unwrap()["input"]["enhance"],
+            true
+        );
+        history["settings"]["schedule_mode"] = json!("nopeak");
+        for model in [None, Some(validators::SEEDANCE_26_MODEL_VERSION)] {
+            assert!(rerun(&history, model, false)
+                .unwrap_err()
+                .contains("normal"));
+        }
     }
 
     #[test]

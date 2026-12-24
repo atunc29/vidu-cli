@@ -1,6 +1,6 @@
 {
   "name": "vidu-cli",
-  "version": "0.2.8",
+  "version": "0.2.49",
   "private": true,
   "description": "Client for Vidu AI video generation",
   "author": "saerdna",
